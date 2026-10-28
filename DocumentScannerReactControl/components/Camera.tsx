@@ -94,11 +94,16 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		// const targetHeight = 480;
 		let resizeScale = 1;
 
-		const scanLoop = setInterval(async () => {
+		// TBD: Should resolve async function before starting new loop
+		// eslint-disable-next-line @typescript-eslint/no-misused-promises
+		const scanLoop = setInterval(async () => { 
 			if (!cameraVideoRef.current)
 				return;
 
-			if (canvas.width !== videoHeightWidth.width || canvas.height !== videoHeightWidth.height) {
+			if (
+				canvas.width !== videoHeightWidth.width * resizeScale 
+				|| canvas.height !== videoHeightWidth.height * resizeScale
+			) {
 				if (!videoHeightWidth.width || !videoHeightWidth.height)
 					return;
 
