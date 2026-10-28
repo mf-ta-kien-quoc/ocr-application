@@ -7,24 +7,16 @@ import { CoordType, IntersectionType, LineType } from "./utils";
 // Returns the 4 corners of the detected document
 export function scanDocument(
     canvas: HTMLCanvasElement, 
-    resizeScale?: number
 ): CoordType[] {
 
-    // Default value for resizeScale
-    resizeScale ??= 1;
-
     const src = cv.imread(canvas);
-    const small = new cv.Mat();
     const gray = new cv.Mat();
     const closed = new cv.Mat();
     const blur = new cv.Mat();
     const edges = new cv.Mat();
 
-    // Resize image to smaller for better performance
-    cv.resize(src, small, new cv.Size(0, 0), resizeScale, resizeScale, cv.INTER_AREA);
-
     // Convert image to grayscale
-    cv.cvtColor(small, gray, cv.COLOR_BGR2GRAY);
+    cv.cvtColor(src, gray, cv.COLOR_BGR2GRAY);
 
     // This effectively removes text inside document
     const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(11, 11));
@@ -38,8 +30,6 @@ export function scanDocument(
     autoCanny(blur, edges);
 
     // Hough Lines list
-    // const houghThreadshold = (canvas.width + canvas.height) / 2 / 15;
-    // const linesList = detectLines(edges, houghThreadshold);
     const linesList = detectLines(edges);
 
     // Get intersections from hough lines
@@ -48,7 +38,7 @@ export function scanDocument(
     // Get the largest quadrilateral formed by intersections
     const quadrilaterals = findQuadrilaterals(intersections);
     const largestQuadrilateral = findLargestQuadrilateral(quadrilaterals);
-    const orderedPoints = orderPoints(largestQuadrilateral, resizeScale);
+    const orderedPoints = orderPoints(largestQuadrilateral);
 
     // // TBD Debug
     // const result = new cv.Mat();
@@ -61,21 +51,12 @@ export function scanDocument(
 
     // Memory management. Every cv.Mat must be explicitly deleted
     src.delete();
-    small.delete();
     gray.delete();
     closed.delete();
     blur.delete();
     edges.delete();
     
     return orderedPoints;
-
-    // // TBD Debug
-    // return [
-    //     { x: 0, y: 0 },
-    //     { x: 0, y: 0 },
-    //     { x: 0, y: 0 },
-    //     { x: 0, y: 0 },
-    // ];
 }
 
 function autoCanny(src: cv.Mat, dest: cv.Mat, sigma?: number): void {
@@ -177,7 +158,7 @@ function debugIntersections(image: cv.Mat, intersections: IntersectionType[]): v
 
 // Reorder points to correct order: top-left -> top-right -> bottom-right -> bottom-left
 // TBD: (Is it?)
-function orderPoints(p: { x: number, y: number }[], resizeScale: number): { x: number, y: number }[] {
+function orderPoints(p: { x: number, y: number }[]): { x: number, y: number }[] {
     const s = p.map(pt => pt.x + pt.y);
     const d = p.map(pt => pt.y - pt.x);
 
@@ -191,8 +172,8 @@ function orderPoints(p: { x: number, y: number }[], resizeScale: number): { x: n
 
     const points = smallPoints.map(point => {
         return {
-            x: point.x / resizeScale,
-            y: point.y / resizeScale,
+            x: point.x,
+            y: point.y,
         }
     });
 

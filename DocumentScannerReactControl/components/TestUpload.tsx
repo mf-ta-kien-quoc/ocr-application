@@ -56,9 +56,7 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
 
     const CameraButton: FunctionComponent = () => {
         return (
-            <button
-            // onClick={takePictureAndSendToNextScreen}
-            >
+            <button>
                 Take photo (do nothing right now)
             </button>
         );
@@ -90,17 +88,22 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
             // Draw the image onto the canvas
             ctx.drawImage(image, 0, 0);
 
-            const targetWidth = 1280;
-		    const targetHeight = 720;
-            let resizeScale = 1; // eslint-disable-line prefer-const
-			// if (canvas.width > canvas.height) {
-			// 	 resizeScale = Math.min(targetWidth / canvas.width, targetHeight / canvas.height);
-			// } else {
-			// 	resizeScale = Math.min(targetWidth / canvas.height, targetHeight / canvas.width);
-			// }
-			// resizeScale = Math.min(1, resizeScale);
+            const targetWidth = 640;
+            const targetHeight = 480;
+            let resizeScale = 1;
+            if (canvas.width > canvas.height) {
+                resizeScale = Math.min(targetWidth / canvas.width, targetHeight / canvas.height);
+            } else {
+                resizeScale = Math.min(targetWidth / canvas.height, targetHeight / canvas.width);
+            }
+            resizeScale = Math.min(1, resizeScale);
 
-            const corners = scanner.scanDocument(canvas, resizeScale);
+            const resizedCorners = scanner.scanDocument(canvas);
+            const corners = resizedCorners.map(corner => ({
+                x: corner.x / resizeScale,
+                y: corner.y / resizeScale
+            }));
+
             // TBD: There's a possibility that scanDocument returns an array full of null
             //		Investigation ongoing
             if (corners[0])

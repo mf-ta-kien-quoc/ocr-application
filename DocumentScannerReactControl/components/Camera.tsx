@@ -43,14 +43,10 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 					// Use the back camera if available
 					facingMode: { ideal: "environment" },
 
-					width: { ideal: 640 },
-					height: { ideal: 480 },
-
-					// // TBD: This could lag the app a lot
-					// // Get the highest camera quality possible
-					// width: { ideal: 3840 },
-					// height: { ideal: 2160 },
-					// frameRate: { ideal: 30, max: 30 }
+					// Get the highest camera quality possible
+					width: { ideal: 3840 },
+					height: { ideal: 2160 },
+					frameRate: { ideal: 30, max: 30 }
 				},
 				audio: false,
 			});
@@ -94,36 +90,47 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 		const targetWidth = 1280;
 		const targetHeight = 720;
-		let resizeScale = 1; // eslint-disable-line prefer-const
+		// const targetWidth = 640;
+		// const targetHeight = 480;
+		let resizeScale = 1;
 
-		const scanLoop = setInterval(() => {
+		const scanLoop = setInterval(async () => {
 			if (!cameraVideoRef.current)
 				return;
 
 			if (canvas.width !== videoHeightWidth.width || canvas.height !== videoHeightWidth.height) {
-				canvas.width = videoHeightWidth.width;
-				canvas.height = videoHeightWidth.height;
-
-				if (!canvas.width || !canvas.height)
+				if (!videoHeightWidth.width || !videoHeightWidth.height)
 					return;
 
-				// if (canvas.width > canvas.height) {
-				// 	resizeScale = Math.min(targetWidth / canvas.width, targetHeight / canvas.height);
-				// } else {
-				// 	resizeScale = Math.min(targetWidth / canvas.height, targetHeight / canvas.width);
-				// }
-				// resizeScale = Math.min(1, resizeScale);
+				if (videoHeightWidth.width > videoHeightWidth.height) {
+					resizeScale = Math.min(targetWidth / videoHeightWidth.width, targetHeight / videoHeightWidth.height);
+				} else {
+					resizeScale = Math.min(targetWidth / videoHeightWidth.height, targetHeight / videoHeightWidth.width);
+				}
+				resizeScale = Math.min(1, resizeScale);
+
+				canvas.width = videoHeightWidth.width * resizeScale;
+				canvas.height = videoHeightWidth.height * resizeScale;
 			}
 
 			if (!canvas.width || !canvas.height)
 				return;
 
-			ctx.drawImage(cameraVideoRef.current, 0, 0, canvas.width, canvas.height);
+			const bitmap = await createImageBitmap(cameraVideoRef.current, {
+				resizeWidth: canvas.width,
+				resizeHeight: canvas.height,
+				resizeQuality: "high"
+			});
+			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
 			// TBD: Make scanDocument async, and cancel the previous loop if not 
 			// 	finished in time when starting the next loop?
 			//	Also, cancel unfinished loop when clearInterval
-			const corners = scanner.scanDocument(canvas, resizeScale);
+			const resizedCorners = scanner.scanDocument(canvas);
+			const corners = resizedCorners.map(corner => ({
+				x: corner.x / resizeScale,
+				y: corner.y / resizeScale
+			}));
 			
 			// TBD: There's a possibility that scanDocument returns an array full of null
 			//		Investigation ongoing
@@ -215,12 +222,9 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		// // TBD Debug
 		// await new Promise(resolve => setTimeout(resolve, 3000));
 
+		// TBD: Transfer bitmap between components instead of blob/url string, see if it's faster?
 		if (imageSrcBlob != null) {
 			const imageSrcUrl = URL.createObjectURL(imageSrcBlob);
-			
-			// TBD: Transfer bitmap between components instead of blob/url string, see if it's faster?
-			const bmp = await createImageBitmap(imageSrcBlob);
-
 			props.onTakeImage(imageSrcUrl, videoHeightWidth, overlayCorners);
 		}
 			
