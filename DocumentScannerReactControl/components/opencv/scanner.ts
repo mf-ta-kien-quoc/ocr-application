@@ -1,0 +1,200 @@
+import * as cv from "@techstark/opencv-js";
+import { detectLines } from "./houghLines";
+import { findIntersections } from "./intersections";
+import { findQuadrilaterals, findLargestQuadrilateral } from "./quadrilaterals";
+import { CoordType, IntersectionType, LineType } from "./utils";
+
+// Returns the 4 corners of the detected document
+export function scanDocument(
+    canvas: HTMLCanvasElement, 
+    resizeScale?: number
+): CoordType[] {
+
+    // Default value for resizeScale
+    resizeScale ??= 1;
+
+    const src = cv.imread(canvas);
+    const small = new cv.Mat();
+    const gray = new cv.Mat();
+    const closed = new cv.Mat();
+    const blur = new cv.Mat();
+    const edges = new cv.Mat();
+
+    // Resize image to smaller for better performance
+    cv.resize(src, small, new cv.Size(0, 0), resizeScale, resizeScale, cv.INTER_AREA);
+
+    // Convert image to grayscale
+    cv.cvtColor(small, gray, cv.COLOR_BGR2GRAY);
+
+    // This effectively removes text inside document
+    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(11, 11));
+    cv.morphologyEx(gray, closed, cv.MORPH_CLOSE, kernel);
+    kernel.delete(); // Memory management
+
+    // Blurring to remove noise
+    cv.GaussianBlur(closed, blur, new cv.Size(5, 5), 0);
+
+    // Edge detection using Canny Edge
+    autoCanny(blur, edges);
+
+    // Hough Lines list
+    // const houghThreadshold = (canvas.width + canvas.height) / 2 / 15;
+    // const linesList = detectLines(edges, houghThreadshold);
+    const linesList = detectLines(edges);
+
+    // Get intersections from hough lines
+    const intersections = findIntersections(linesList, canvas.width, canvas.height);
+
+    // Get the largest quadrilateral formed by intersections
+    const quadrilaterals = findQuadrilaterals(intersections);
+    const largestQuadrilateral = findLargestQuadrilateral(quadrilaterals);
+    const orderedPoints = orderPoints(largestQuadrilateral, resizeScale);
+
+    // // TBD Debug
+    // const result = new cv.Mat();
+    // edges.copyTo(result);
+    // debugHoughLines(result, linesList);
+    // // debugGroupSimilarLines(result, 30, 2);
+    // debugIntersections(result, intersections);
+    // cv.imshow("debug-edges", result);
+    // result.delete();
+
+    // Memory management. Every cv.Mat must be explicitly deleted
+    src.delete();
+    small.delete();
+    gray.delete();
+    closed.delete();
+    blur.delete();
+    edges.delete();
+    
+    return orderedPoints;
+
+    // // TBD Debug
+    // return [
+    //     { x: 0, y: 0 },
+    //     { x: 0, y: 0 },
+    //     { x: 0, y: 0 },
+    //     { x: 0, y: 0 },
+    // ];
+}
+
+function autoCanny(src: cv.Mat, dest: cv.Mat, sigma?: number): void {
+
+    // Default value for sigma
+    sigma ??= 0.33;
+
+    // Compute the median of the single channel pixel intensities
+    const median = medianPixelValue(src);
+
+    // Apply automatic Canny edge detection using the computed median
+    const lower = Math.max(0, (1.0 - sigma) * median);
+    const upper = Math.min(255, (1.0 - sigma) * median);
+    cv.Canny(src, dest, lower, upper);
+
+}
+
+function medianPixelValue(image: cv.Mat): number {
+    const data = image.data;
+    const histogram = new Uint32Array(256);
+
+    for (let i = 0; i < data.length; ++i) {
+        ++histogram[data[i]];
+    }
+
+    const mid = Math.floor(data.length / 2);
+    let count = 0;
+    for (let i = 0; i < 256; ++i) {
+
+        count += histogram[i];
+
+        if (count > mid) {
+            return i;
+        }
+
+        // If the length of data array is even,
+        //  the median value is the average of the 2 center values.
+        // If the 2 center values are equal, their average is also equal to them.
+        //   That case has already been covered above.
+        if (data.length % 2 === 0 && count === mid) {
+            for (let j = i + 1; j < 256; ++j) {
+                if (histogram[j] > 0) {
+                    return (i + j) / 2;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+
+function debugHoughLines(image: cv.Mat, linesList: LineType[]): void {
+    for (let i = 0; i < linesList.length; ++i) {
+        const rho = linesList[i].rho;
+        const theta = linesList[i].theta;
+
+        const a = Math.cos(theta);
+        const b = Math.sin(theta);
+
+        const x0 = a * rho;
+        const y0 = b * rho;
+
+        const pt1 = new cv.Point(Math.round(x0 + 10000 * (-b)), Math.round(y0 + 10000 * a));
+        const pt2 = new cv.Point(Math.round(x0 - 10000 * (-b)), Math.round(y0 - 10000 * a));
+
+        cv.line(image, pt1, pt2, new cv.Scalar(255, 0, 0, 255), 2);
+    }
+}
+
+function debugGroupSimilarLines(image: cv.Mat, rhoVariance: number, angleVariance: number): void {
+    for (let i = 0; i < 50; ++i) {
+        const rho = 500 + Math.random() * rhoVariance; // Random from a -> a+b
+        const theta = Math.PI / 2 + Math.random() * Math.PI / 180 * angleVariance; // variance of X deg
+
+        const a = Math.cos(theta);
+        const b = Math.sin(theta);
+
+        const x0 = a * rho;
+        const y0 = b * rho;
+
+        const pt1 = new cv.Point(Math.round(x0 + 10000 * (-b)), Math.round(y0 + 10000 * a));
+        const pt2 = new cv.Point(Math.round(x0 - 10000 * (-b)), Math.round(y0 - 10000 * a));
+
+        cv.line(image, pt1, pt2, new cv.Scalar(255, 0, 0, 255), 2);
+    }
+}
+
+function debugIntersections(image: cv.Mat, intersections: IntersectionType[]): void {
+    for (const inter of intersections) {
+        cv.circle(
+            image, 
+            new cv.Point(inter.coord.x, inter.coord.y),
+            5,
+            new cv.Scalar(0, 255, 0, 255),
+            2
+        )
+    }
+}
+
+// Reorder points to correct order: top-left -> top-right -> bottom-right -> bottom-left
+// TBD: (Is it?)
+function orderPoints(p: { x: number, y: number }[], resizeScale: number): { x: number, y: number }[] {
+    const s = p.map(pt => pt.x + pt.y);
+    const d = p.map(pt => pt.y - pt.x);
+
+    // Point coordination on the *resized* image
+    const smallPoints = [
+        p[s.indexOf(Math.min(...s))], // Top-left
+        p[d.indexOf(Math.min(...d))], // Top-right
+        p[s.indexOf(Math.max(...s))], // Bottom-right
+        p[d.indexOf(Math.max(...d))]  // Bottom-left
+    ];
+
+    const points = smallPoints.map(point => {
+        return {
+            x: point.x / resizeScale,
+            y: point.y / resizeScale,
+        }
+    });
+
+    return points;
+}
