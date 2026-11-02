@@ -1,3 +1,6 @@
+// TBD: Major error: App will lag for a while if the camera is covered in black
+// TBD: "Take Photo" lags for about a second before actually taking a photo; corners might change during that
+
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as scanner from "./opencv/scanner";
@@ -131,7 +134,8 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			// TBD: Make scanDocument async, and cancel the previous loop if not 
 			// 	finished in time when starting the next loop?
 			//	Also, cancel unfinished loop when clearInterval
-			const resizedCorners = scanner.scanDocument(canvas);
+			// 	Also also, need to delete cv.Mat if scanner is stopped mid-way
+			const resizedCorners = await scanner.scanDocumentAsync(canvas);
 			const corners = resizedCorners.map(corner => ({
 				x: corner.x / resizeScale,
 				y: corner.y / resizeScale
@@ -140,8 +144,9 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			// TBD: There's a possibility that scanDocument returns an array full of null
 			//		Investigation ongoing
 			if (corners[0] && corners[0].x >= 0)
-				setOverlayCorners(corners);
-
+				if (!isLoading)
+					setOverlayCorners(corners);
+				
 		}, interval);
 
 		scanLoopRef.current = scanLoop;
@@ -223,9 +228,6 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		pauseOnTakingPicture();
 
 		const imageSrcBlob = await promiseTakePicture;
-
-		// // TBD Debug
-		// await new Promise(resolve => setTimeout(resolve, 3000));
 
 		// TBD: Transfer bitmap between components instead of blob/url string, see if it's faster?
 		if (imageSrcBlob != null) {

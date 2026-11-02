@@ -68,7 +68,7 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
         const image = new Image();
         const objectUrl = URL.createObjectURL(file);
 
-        image.onload = () => {
+        image.onload = async () => {
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
 
@@ -77,28 +77,37 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
                 return;
             }
 
-            // Set dimensions to match the image
-            canvas.width = image.naturalWidth;
-            canvas.height = image.naturalHeight;
+            const targetWidth = 1280;
+		    const targetHeight = 720;
+            let resizeScale = 1;
+            if (image.naturalWidth > image.naturalHeight) {
+                resizeScale = Math.min(targetWidth / image.naturalWidth, targetHeight / image.naturalHeight);
+            } else {
+                resizeScale = Math.min(targetWidth / image.naturalHeight, targetHeight / image.naturalWidth);
+            }
+            resizeScale = Math.min(1, resizeScale);
+
+            // Set the dimension of the canvas to be scanned so that it matches
+            //  the *resized smaller* image
+            canvas.width = image.naturalWidth * resizeScale;
+			canvas.height = image.naturalHeight * resizeScale;
+
+            // But the actual dimension used everywhere else remains the same 
+            //  as the original uploaded image
             setVideoHeighWidth({
                 width: image.naturalWidth,
                 height: image.naturalHeight,
             });
 
-            // Draw the image onto the canvas
-            ctx.drawImage(image, 0, 0);
+            // Draw the *resized smaller* image onto the canvas
+            const bitmap = await createImageBitmap(image, {
+				resizeWidth: canvas.width,
+				resizeHeight: canvas.height,
+				resizeQuality: "high"
+			});
+			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-            const targetWidth = 640;
-            const targetHeight = 480;
-            let resizeScale = 1;
-            if (canvas.width > canvas.height) {
-                resizeScale = Math.min(targetWidth / canvas.width, targetHeight / canvas.height);
-            } else {
-                resizeScale = Math.min(targetWidth / canvas.height, targetHeight / canvas.width);
-            }
-            resizeScale = Math.min(1, resizeScale);
-
-            const resizedCorners = scanner.scanDocument(canvas);
+            const resizedCorners = await scanner.scanDocumentAsync(canvas);
             const corners = resizedCorners.map(corner => ({
                 x: corner.x / resizeScale,
                 y: corner.y / resizeScale

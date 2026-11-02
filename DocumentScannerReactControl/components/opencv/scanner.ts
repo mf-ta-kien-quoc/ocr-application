@@ -5,9 +5,10 @@ import { findQuadrilaterals, findLargestQuadrilateral } from "./quadrilaterals";
 import { CoordType, IntersectionType, LineType } from "./utils";
 
 // Returns the 4 corners of the detected document
-export function scanDocument(
+// eslint-disable-next-line @typescript-eslint/require-await
+export async function scanDocumentAsync(
     canvas: HTMLCanvasElement, 
-): CoordType[] {
+): Promise<CoordType[]> {
 
     const src = cv.imread(canvas);
     const gray = new cv.Mat();
@@ -19,7 +20,7 @@ export function scanDocument(
     cv.cvtColor(src, gray, cv.COLOR_BGR2GRAY);
 
     // This effectively removes text inside document
-    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(11, 11));
+    const kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(7, 7));
     cv.morphologyEx(gray, closed, cv.MORPH_CLOSE, kernel);
     kernel.delete(); // Memory management
 
