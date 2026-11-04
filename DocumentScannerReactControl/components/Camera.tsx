@@ -4,7 +4,7 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as scanner from "./opencv/scanner";
-import { CoordType, ImageSrcType } from "./opencv/utils";
+import { ImageSrcType, setAsyncInterval, clearAsyncInterval } from "./opencv/utils";
 
 export type CameraProps = {
 	onTakeImage: (
@@ -36,7 +36,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 	const cameraVideoRef = useRef<HTMLVideoElement>(null);
 	const cameraOverlayRef = useRef<SVGSVGElement>(null);
 
-	const scanLoopRef = useRef<NodeJS.Timeout | null>(null);
+	const scanLoopIdRef = useRef<number | null>(null);
 	const mediaStreamRef = useRef<MediaStream | null>(null);
 
 	async function startCamera(): Promise<void> {
@@ -97,9 +97,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		// const targetHeight = 480;
 		let resizeScale = 1;
 
-		// TBD: Should resolve async function before starting new loop
-		// eslint-disable-next-line @typescript-eslint/no-misused-promises
-		const scanLoop = setInterval(async () => { 
+		const scanLoopId = setAsyncInterval(async () => { 
 			if (!cameraVideoRef.current)
 				return;
 
@@ -149,11 +147,11 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				
 		}, interval);
 
-		scanLoopRef.current = scanLoop;
+		scanLoopIdRef.current = scanLoopId;
 
 		// Clean up function
 		return () => {
-			clearInterval(scanLoop);
+			clearAsyncInterval(scanLoopId);
 		}
 
 	}, [videoHeightWidth]);
@@ -215,8 +213,8 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			cameraVideoRef.current.pause();
 		}
 
-		if (scanLoopRef.current) {
-			clearInterval(scanLoopRef.current);
+		if (scanLoopIdRef.current) {
+			clearAsyncInterval(scanLoopIdRef.current);
 		}
 	}
 

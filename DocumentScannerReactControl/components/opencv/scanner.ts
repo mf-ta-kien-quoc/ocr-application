@@ -56,6 +56,13 @@ export async function scanDocumentAsync(
     closed.delete();
     blur.delete();
     edges.delete();
+
+    // // TBD: Simulating heavy workload
+    // let j = 0;
+    // for (let i = 0; i < 2_000_000_000; i++) {
+    //     ++j;
+    // }
+    // console.log("SCAN END", j);
     
     return orderedPoints;
 }
