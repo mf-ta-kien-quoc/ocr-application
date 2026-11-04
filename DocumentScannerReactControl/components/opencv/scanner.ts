@@ -5,10 +5,9 @@ import { findQuadrilaterals, findLargestQuadrilateral } from "./quadrilaterals";
 import { CoordType, IntersectionType, LineType } from "./utils";
 
 // Returns the 4 corners of the detected document
-// eslint-disable-next-line @typescript-eslint/require-await
-export async function scanDocumentAsync(
+export function scanDocument(
     canvas: HTMLCanvasElement, 
-): Promise<CoordType[]> {
+): CoordType[] {
 
     const src = cv.imread(canvas);
     const gray = new cv.Mat();
@@ -56,13 +55,6 @@ export async function scanDocumentAsync(
     closed.delete();
     blur.delete();
     edges.delete();
-
-    // // TBD: Simulating heavy workload
-    // let j = 0;
-    // for (let i = 0; i < 2_000_000_000; i++) {
-    //     ++j;
-    // }
-    // console.log("SCAN END", j);
     
     return orderedPoints;
 }

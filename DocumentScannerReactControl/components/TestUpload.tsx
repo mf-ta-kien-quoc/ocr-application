@@ -107,7 +107,7 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
 			});
 			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-            const resizedCorners = await scanner.scanDocumentAsync(canvas);
+            const resizedCorners = scanner.scanDocument(canvas);
             const corners = resizedCorners.map(corner => ({
                 x: corner.x / resizeScale,
                 y: corner.y / resizeScale
