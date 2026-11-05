@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef, ChangeEvent } from "react";
 import * as scanner from "./opencv/scanner";
-import { ImageSrcType } from "./opencv/utils";
+import { CoordType, ImageSrcType } from "./opencv/utils";
 
 export type TestUploadProps = {
     onTakeImage: (
@@ -107,7 +107,7 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
 			});
 			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-            const resizedCorners = scanner.scanDocument(canvas);
+            const resizedCorners: CoordType[] = await scanner.scanDocumentAsync(canvas);
             const corners = resizedCorners.map(corner => ({
                 x: corner.x / resizeScale,
                 y: corner.y / resizeScale

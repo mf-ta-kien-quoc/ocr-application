@@ -19,14 +19,14 @@ export type ImageSrcType = string;
 // Async intervals
 const asyncIntervals: boolean[] = [];
 
-const runAsyncInterval = async (callback: Function, interval: number, intervalIndex: number) => {
+const runAsyncInterval = async (callback: () => Promise<void>, interval: number, intervalIndex: number) => {
     await callback();
     if (asyncIntervals[intervalIndex]) {
-        setTimeout(() => runAsyncInterval(callback, interval, intervalIndex), interval);
+        setTimeout(() => void runAsyncInterval(callback, interval, intervalIndex), interval);
     }
 };
 
-export const setAsyncInterval = (callback: Function, interval: number): number => {
+export const setAsyncInterval = (callback: () => Promise<void>, interval: number): number => {
     const intervalIndex = asyncIntervals.length;
     asyncIntervals.push(true);
     runAsyncInterval(callback, interval, intervalIndex);

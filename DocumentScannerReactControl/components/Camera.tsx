@@ -133,7 +133,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			// 	finished in time when starting the next loop?
 			//	Also, cancel unfinished loop when clearInterval
 			// 	Also also, need to delete cv.Mat if scanner is stopped mid-way
-			const resizedCorners = scanner.scanDocument(canvas);
+			const resizedCorners = await scanner.scanDocumentAsync(canvas);
 			const corners = resizedCorners.map(corner => ({
 				x: corner.x / resizeScale,
 				y: corner.y / resizeScale

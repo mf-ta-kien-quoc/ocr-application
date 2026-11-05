@@ -1,13 +1,14 @@
 import * as cv from "@techstark/opencv-js";
 import { detectLines } from "./houghLines";
 import { findIntersections } from "./intersections";
-import { findQuadrilaterals, findLargestQuadrilateral } from "./quadrilaterals";
 import { CoordType, IntersectionType, LineType } from "./utils";
 
+let quadrilateralsWorker: Worker | null = null;
+
 // Returns the 4 corners of the detected document
-export function scanDocument(
-    canvas: HTMLCanvasElement, 
-): CoordType[] {
+export async function scanDocumentAsync(
+    canvas: HTMLCanvasElement,
+): Promise<CoordType[]> {
 
     const src = cv.imread(canvas);
     const gray = new cv.Mat();
@@ -36,8 +37,7 @@ export function scanDocument(
     const intersections = findIntersections(linesList, canvas.width, canvas.height);
 
     // Get the largest quadrilateral formed by intersections
-    const quadrilaterals = findQuadrilaterals(intersections);
-    const largestQuadrilateral = findLargestQuadrilateral(quadrilaterals);
+    const largestQuadrilateral = await findLargestQuadrilateralAsync(intersections);
     const orderedPoints = orderPoints(largestQuadrilateral);
 
     // // TBD Debug
@@ -55,7 +55,7 @@ export function scanDocument(
     closed.delete();
     blur.delete();
     edges.delete();
-    
+
     return orderedPoints;
 }
 
@@ -108,6 +108,42 @@ function medianPixelValue(image: cv.Mat): number {
     return 0;
 }
 
+function findLargestQuadrilateralAsync(
+    intersections: IntersectionType[],
+    timeoutTime = 5000
+): Promise<CoordType[]> {
+
+    const defaultQuadrilateral: CoordType[] = [
+        { x: -1, y: -1 },
+        { x: -1, y: -1 },
+        { x: -1, y: -1 },
+        { x: -1, y: -1 }
+    ];
+
+    // If null, assign a new worker
+    quadrilateralsWorker ??= new Worker(
+        new URL("../workers/quadrilaterals.worker.ts", import.meta.url),
+        { type: "module" }
+    );
+
+    // If timeout is reached, return default quadrilateral and terminate the worker
+    return new Promise<CoordType[]>((resolve) => {
+        quadrilateralsWorker!.onmessage = (event: MessageEvent) => {
+            const largestQuadrilateral: CoordType[] = event.data.largestQuadrilateral;
+            clearTimeout(timeout);
+            resolve(largestQuadrilateral);
+        };
+
+        const timeout = setTimeout(() => {
+            quadrilateralsWorker?.terminate();
+            quadrilateralsWorker = null;
+            resolve(defaultQuadrilateral);
+        }, timeoutTime);
+
+        quadrilateralsWorker?.postMessage({ intersections }); // { intersections } = { intersections: intersections }
+    });
+}
+
 function debugHoughLines(image: cv.Mat, linesList: LineType[]): void {
     for (let i = 0; i < linesList.length; ++i) {
         const rho = linesList[i].rho;
@@ -147,7 +183,7 @@ function debugGroupSimilarLines(image: cv.Mat, rhoVariance: number, angleVarianc
 function debugIntersections(image: cv.Mat, intersections: IntersectionType[]): void {
     for (const inter of intersections) {
         cv.circle(
-            image, 
+            image,
             new cv.Point(inter.coord.x, inter.coord.y),
             5,
             new cv.Scalar(0, 255, 0, 255),
