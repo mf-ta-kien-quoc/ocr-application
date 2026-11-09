@@ -74,6 +74,7 @@
     height: 10%;
     margin-top: auto;
     font-size: 5cqh; /* 5% container's height = 1/2 the button's height */
+    position: relative;
 }
 
 .image-cutter-button-container,
@@ -112,4 +113,12 @@
 
 .camera-loading {
     opacity: 0.5;
+}
+
+.version-info {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    font-size: 2cqh;
 }

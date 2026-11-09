@@ -251,6 +251,11 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				onClick={() => void takePictureAndSendToNextScreen()}
 			>
 				Take photo
+
+				<div className="version-info">
+					{`v0.9.13`}
+				</div>
+
 			</button>
 		);
 	}
@@ -277,6 +282,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 						: null
 				}
 			</div>
+			
 			<CameraButton />
 
 			{/* TBD Debug */}
