@@ -1,6 +1,3 @@
-// TBD: Major error: App will lag for a while if the camera is covered in black
-// TBD: "Take Photo" lags for about a second before actually taking a photo; corners might change during that
-
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as scanner from "./opencv/scanner";
@@ -32,6 +29,11 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 	const [startCameraError, setStartCameraError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
+	
+	const isLoadingRef = useRef<boolean>(isLoading);
+	useEffect(() => {
+		isLoadingRef.current = isLoading;
+	}, [isLoading]);
 
 	const cameraVideoRef = useRef<HTMLVideoElement>(null);
 	const cameraOverlayRef = useRef<SVGSVGElement>(null);
@@ -129,10 +131,6 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			});
 			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-			// TBD: Make scanDocument async, and cancel the previous loop if not 
-			// 	finished in time when starting the next loop?
-			//	Also, cancel unfinished loop when clearInterval
-			// 	Also also, need to delete cv.Mat if scanner is stopped mid-way
 			const resizedCorners = await scanner.scanDocumentAsync(canvas);
 			const corners = resizedCorners.map(corner => ({
 				x: corner.x / resizeScale,
@@ -142,7 +140,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			// TBD: There's a possibility that scanDocument returns an array full of null
 			//		Investigation ongoing
 			if (corners[0] && corners[0].x >= 0)
-				if (!isLoading)
+				if (!isLoadingRef.current) // Can't use state directly here, since the state's value is a snapshot at the moment the function is created
 					setOverlayCorners(corners);
 				
 		}, interval);
@@ -253,7 +251,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				Take photo
 
 				<div className="version-info">
-					{`v0.9.13`}
+					{`v0.9.16`}
 				</div>
 
 			</button>

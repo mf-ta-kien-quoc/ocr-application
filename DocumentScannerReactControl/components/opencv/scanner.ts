@@ -2,8 +2,10 @@ import * as cv from "@techstark/opencv-js";
 import { detectLines } from "./houghLines";
 import { findIntersections } from "./intersections";
 import { CoordType, IntersectionType, LineType } from "./utils";
+import { quadrilateralsWorkerSource } from "../../generated/quadrilaterals.worker";
 
 let quadrilateralsWorker: Worker | null = null;
+let quadrilateralsWorkerBlobUrl: string | null = null;
 
 // Returns the 4 corners of the detected document
 export async function scanDocumentAsync(
@@ -121,10 +123,11 @@ function findLargestQuadrilateralAsync(
     ];
 
     // If null, assign a new worker
-    quadrilateralsWorker ??= new Worker(
-        new URL("../workers/quadrilaterals.worker.ts", import.meta.url),
-        { type: "module" }
-    );
+    if (!quadrilateralsWorker) {
+        const blob = new Blob([quadrilateralsWorkerSource], { type: "text/javascript" });
+        quadrilateralsWorkerBlobUrl = URL.createObjectURL(blob);
+        quadrilateralsWorker = new Worker(quadrilateralsWorkerBlobUrl);
+    }
 
     // If timeout is reached, return default quadrilateral and terminate the worker
     return new Promise<CoordType[]>((resolve) => {
@@ -135,9 +138,17 @@ function findLargestQuadrilateralAsync(
         };
 
         const timeout = setTimeout(() => {
+            
             quadrilateralsWorker?.terminate();
             quadrilateralsWorker = null;
+
+            if (quadrilateralsWorkerBlobUrl) {
+                URL.revokeObjectURL(quadrilateralsWorkerBlobUrl);
+                quadrilateralsWorkerBlobUrl = null;
+            }
+
             resolve(defaultQuadrilateral);
+
         }, timeoutTime);
 
         quadrilateralsWorker?.postMessage({ intersections }); // { intersections } = { intersections: intersections }
