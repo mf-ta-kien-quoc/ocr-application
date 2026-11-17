@@ -10,24 +10,42 @@ export type ImageCutterProp = {
     corners: { x: number, y: number }[],
     onReturn: () => void,
     onContinue: (
-        imageSrc: ImageSrcType, 
-		imageHeightWidth: { width: number, height: number },
-		corners: { x: number, y: number }[]
+        imageSrc: ImageSrcType,
+        imageHeightWidth: { width: number, height: number },
+        corners: { x: number, y: number }[]
     ) => void,
 };
 
 export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
 
     const [overlayCorners, setOverlayCorners] = useState<{ x: number, y: number }[]>(props.corners);
+    const [isLoading, setIsLoading] = useState<boolean>(true);
 
-    const imageRef = useRef<HTMLImageElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
     const polygonRef = useRef<SVGPolygonElement>(null);
     const cornerRefs = useRef<(SVGCircleElement | null)[]>([]);
+
+    useEffect(() => {
+        
+        if (!canvasRef.current)
+            return;
+
+        const bitmap = props.imageSrc;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d")!;
+
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        ctx.drawImage(bitmap, 0, 0);
+
+        setIsLoading(false);
+
+    }, [canvasRef]);
 
     let draggingCorner: number | null = null;
     const handlePointerDown = (e: PointerEvent<SVGCircleElement>, index: number) => {
         e.preventDefault();
-        
+
         draggingCorner = index;
 
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -125,8 +143,8 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
 
         // Radius of the corner circles
         // Scale with image's resolution
-        const cornerRadius = (props.imageHeightWidth.width + props.imageHeightWidth.height) / 100; 
-        
+        const cornerRadius = (props.imageHeightWidth.width + props.imageHeightWidth.height) / 100;
+
         // Radius of the interactive, invisible circles
         const interactiveRadius = cornerRadius * 2;
 
@@ -168,6 +186,16 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
         )
     }
 
+    // TBD: This component is similar to Camera's Loading
+    //      => Could be combined into one?
+    const Loading: FunctionComponent = () => {
+        return (
+            <div className="image-cutter-loading">
+                Loading...
+            </div>
+        )
+    }
+
     const ReturnButton: FunctionComponent = () => {
         return (
             <button
@@ -181,7 +209,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
 
     const ContinueButton: FunctionComponent = () => {
         return (
-            <button 
+            <button
                 className="image-cutter-button"
                 onClick={e => props.onContinue(props.imageSrc, props.imageHeightWidth, overlayCorners)}
             >
@@ -193,9 +221,13 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
     return (
         <div className="overall-container">
             <div className="image-cutter-container">
-                <img
-                    ref={imageRef}
-                    src={props.imageSrc}
+                {
+                    isLoading
+                        ? <Loading />
+                        : null
+                }
+                <canvas
+                    ref={canvasRef}
                     draggable={false}
                     className="image-cutter-image"
                 />

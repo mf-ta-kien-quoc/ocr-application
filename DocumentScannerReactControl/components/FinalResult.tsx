@@ -21,26 +21,28 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
-        const img = new Image();
 
-        img.addEventListener("load", () => {
-            const canvas = document.createElement("canvas");
-            const ctx = canvas.getContext("2d");
+        if (!canvasRef.current) 
+            return;
 
-            canvas.width = props.imageHeightWidth.width;
-            canvas.height = props.imageHeightWidth.height;
+        const bitmap = props.imageSrc;
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d")!;
 
-            ctx!.drawImage(img, 0, 0);
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
 
-            const finalImageCanvas = canvasRef.current!;
-            utils.perspectiveTransform(canvas, finalImageCanvas, props.corners);
+        ctx.drawImage(bitmap, 0, 0);
 
-            setIsLoading(false);
-        });
+        const finalImageCanvas = canvasRef.current;
+        utils.perspectiveTransform(canvas, finalImageCanvas, props.corners);
 
-        img.src = props.imageSrc;
-    }, []);
+        setIsLoading(false);
 
+    }, [canvasRef]);
+
+    // TBD: This component is similar to Camera's Loading
+    //      => Could be combined into one?
     const Loading: FunctionComponent = () => {
         return (
             <div className="final-result-loading">
@@ -88,7 +90,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 }
                 <canvas
                     ref={canvasRef}
-                    className="final-result-canvas"
+                    className="final-result-image"
                 />
             </div>
             <div className="final-result-button-container">

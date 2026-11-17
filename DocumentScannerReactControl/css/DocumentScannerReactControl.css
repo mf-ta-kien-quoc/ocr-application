@@ -21,7 +21,7 @@
 
 .camera-video,
 .image-cutter-image,
-.final-result-canvas {
+.final-result-image {
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -92,6 +92,7 @@
 
 .camera-error,
 .camera-loading,
+.image-cutter-loading,
 .final-result-loading {
     width: 100%;
     height: 100%;
@@ -103,9 +104,11 @@
     background: #111;
     color: white;
     text-align: center;
+    z-index: 100;
 }
 
 .camera-loading,
+.image-cutter-loading,
 .final-result-loading {
     position: absolute;
     font-size: 10dvh;

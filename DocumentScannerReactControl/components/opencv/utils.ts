@@ -14,7 +14,7 @@ export type CoordType = {
     y: number,
 }
 
-export type ImageSrcType = string;
+export type ImageSrcType = ImageBitmap;
 
 // Async intervals
 const asyncIntervals: boolean[] = [];

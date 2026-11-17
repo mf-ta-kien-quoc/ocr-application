@@ -186,24 +186,14 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		)
 	}
 
-	async function takePicture(): Promise<Blob | null> {
-		const canvas = document.createElement("canvas");
-		const ctx = canvas.getContext("2d")!;
-
+	async function takePictureAsync(): Promise<ImageBitmap | null> {
 		if (!cameraVideoRef.current)
 			return null;
 
-		canvas.width = videoHeightWidth.width;
-		canvas.height = videoHeightWidth.height;
-
-		if (!canvas.width || !canvas.height)
+		if (!videoHeightWidth.width || !videoHeightWidth.height)
 			return null;
 
-		ctx.drawImage(cameraVideoRef.current, 0, 0, canvas.width, canvas.height);
-
-		return new Promise((resolve) => {
-			canvas.toBlob(resolve);
-		});
+		return await createImageBitmap(cameraVideoRef.current);
 	}
 
 	function pauseOnTakingPicture(): void {
@@ -216,19 +206,18 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		}
 	}
 
-	async function takePictureAndSendToNextScreen(): Promise<void> {
+	async function takePictureAndSendToNextScreenAsync(): Promise<void> {
 
-		const promiseTakePicture = takePicture();
+		const promiseTakePicture = takePictureAsync();
 
 		setIsLoading(true);
 		pauseOnTakingPicture();
 
-		const imageSrcBlob = await promiseTakePicture;
+		const imageBitmap = await promiseTakePicture;
 
 		// TBD: Transfer bitmap between components instead of blob/url string, see if it's faster?
-		if (imageSrcBlob != null) {
-			const imageSrcUrl = URL.createObjectURL(imageSrcBlob);
-			props.onTakeImage(imageSrcUrl, videoHeightWidth, overlayCorners);
+		if (imageBitmap != null) {
+			props.onTakeImage(imageBitmap, videoHeightWidth, overlayCorners);
 		}
 			
 		setIsLoading(false);
@@ -246,12 +235,12 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		return (
 			<button
 				className="camera-button"
-				onClick={() => void takePictureAndSendToNextScreen()}
+				onClick={() => void takePictureAndSendToNextScreenAsync()}
 			>
 				Take photo
 
 				<div className="version-info">
-					{`v0.9.16`}
+					{`v0.10.2`}
 				</div>
 
 			</button>
