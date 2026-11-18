@@ -20,6 +20,8 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
+    const rotateAngleRef = useRef<number>(0);
+
     useEffect(() => {
 
         if (!canvasRef.current) 
@@ -35,7 +37,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
         ctx.drawImage(bitmap, 0, 0);
 
         const finalImageCanvas = canvasRef.current;
-        utils.perspectiveTransform(canvas, finalImageCanvas, props.corners);
+        utils.transformPerspective(canvas, finalImageCanvas, props.corners);
 
         setIsLoading(false);
 
@@ -66,7 +68,29 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
         if (!canvasRef.current)
             return;
 
-        utils.rotate90Clockwise(canvasRef.current);
+        rotateAngleRef.current = (rotateAngleRef.current + 90) % 360;
+        const rotateAngle = rotateAngleRef.current
+
+        const isSideway = rotateAngle === 90 || rotateAngle === 270;
+
+        const canvas = canvasRef.current;
+        let scale = 1;
+        if (isSideway) {
+            // Get dimension of the <canvas> element, NOT of the image inside the canvas
+            const boundRect = canvas.getBoundingClientRect();
+            const rectWidth = boundRect.width;
+            const rectHeight = boundRect.height;
+
+            // Get how scale down/up the image is to fit inside the canvas
+            const originalScale = Math.min(canvas.width / rectWidth, canvas.height / rectHeight);
+            // Get how scale down/up the image should be to fit inside the canvas 
+            //  after rotating sideway
+            const newScale = Math.min(canvas.width / rectHeight, canvas.height / rectWidth);
+
+            scale = newScale / originalScale;
+        }
+        
+        canvas.style.transform = `rotate(${rotateAngle}deg) scale(${scale})`;
     }
 
     const RotateButton: FunctionComponent = () => {

@@ -240,7 +240,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				Take photo
 
 				<div className="version-info">
-					{`v0.10.2`}
+					{`v0.10.3`}
 				</div>
 
 			</button>

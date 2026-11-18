@@ -2,35 +2,60 @@
 
 import * as cv from "@techstark/opencv-js";
 
-export function perspectiveTransform(
+export function getTransformPerspectiveImageData(
     srcCanvas: HTMLCanvasElement,
-    destCanvas: HTMLCanvasElement,
-    o: { x: number, y: number }[]
-): void {
+    corners: { x: number, y: number }[]
+): ImageData {
     // Calculate output dimensions
-    const w = Math.max(dist(o[0], o[1]), dist(o[2], o[3]));
-    const h = Math.max(dist(o[0], o[3]), dist(o[1], o[2]));
+    const w = Math.max(dist(corners[0], corners[1]), dist(corners[2], corners[3]));
+    const h = Math.max(dist(corners[0], corners[3]), dist(corners[1], corners[2]));
 
     // Apply transform
-    const srcPoints = cv.matFromArray(4, 1, cv.CV_32FC2, o.flatMap(p => [p.x, p.y]));
+    const srcPoints = cv.matFromArray(4, 1, cv.CV_32FC2, corners.flatMap(c => [c.x, c.y]));
     const destPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, w, 0, w, h, 0, h]);
 
-    const M = cv.getPerspectiveTransform(srcPoints, destPoints);
+    const perspectiveTransform = cv.getPerspectiveTransform(srcPoints, destPoints);
 
     const src = cv.imread(srcCanvas);
     const dest = new cv.Mat();
-    cv.warpPerspective(src, dest, M, new cv.Size(w, h));
+    cv.warpPerspective(src, dest, perspectiveTransform, new cv.Size(w, h));
 
-    cv.imshow(destCanvas, dest);
+    const imageData = new ImageData(new Uint8ClampedArray(dest.data), dest.cols, dest.rows);
 
     // Memory management. Every cv.Mat must be explicitly deleted
     srcPoints.delete();
     destPoints.delete();
-    M.delete();
+    perspectiveTransform.delete();
     src.delete();
     dest.delete();
+
+    return imageData
 }
 
+export function showTransformPerspectiveImageData(
+    imageData: ImageData,
+    canvas: HTMLCanvasElement
+): void {
+
+    const ctx = canvas.getContext("2d")!;
+
+    canvas.width = imageData.width;
+    canvas.height = imageData.height;
+
+    ctx.putImageData(imageData, 0, 0);
+
+}
+
+export function transformPerspective(
+    srcCanvas: HTMLCanvasElement,
+    destCanvas: HTMLCanvasElement,
+    corners: { x: number, y: number }[]
+) {
+    const imageData = getTransformPerspectiveImageData(srcCanvas, corners);
+    showTransformPerspectiveImageData(imageData, destCanvas);
+}
+
+// TBD: Unused
 export function rotate90Clockwise(canvas: HTMLCanvasElement): void {
     const src = cv.imread(canvas);
     const rotated = new cv.Mat();
