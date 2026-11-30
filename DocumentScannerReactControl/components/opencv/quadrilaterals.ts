@@ -1,14 +1,24 @@
 // TBD: Recheck functions, then comment on what each part does
 
 import { CoordType, IntersectionType, LineType } from "./utils";
+import { dist } from "./utils";
 
-export function findQuadrilaterals(intersections: IntersectionType[]): CoordType[][] {
-    const graph = buildGraph(intersections);
+type QuadrilateralGraphType = {
+    nodeId: number,
+    edge: LineType | null,
+};
+
+export function findQuadrilaterals(intersections: IntersectionType[], minDist: number): CoordType[][] {
+    const graph = buildGraph(intersections, minDist);
     const loops: number[][] = [];
     for (const node in graph) {
-        boundedDfs(graph, Number(node), loops)
+        boundedDfs(graph, { nodeId: Number(node), edge: null }, loops)
     }
-    return cyclesToCoords(loops, intersections);
+
+    const coordLoops = cyclesToCoords(loops, intersections);
+    const validCoordLoops = getValidCoordLoops(coordLoops);
+
+    return validCoordLoops;
 }
 
 export function findLargestQuadrilateral(loopsInCoord: CoordType[][]): CoordType[] {
@@ -31,8 +41,12 @@ export function findLargestQuadrilateral(loopsInCoord: CoordType[][]): CoordType
     return largest;
 }
 
-function buildGraph(intersections: IntersectionType[]): Record<number, number[]> {
-    const graph: Record<number, number[]> = {};
+function buildGraph(
+    intersections: IntersectionType[], 
+    minDist: number
+): Record<number, QuadrilateralGraphType[]> {
+    
+    const graph: Record<number, { nodeId: number, edge: LineType }[]> = {};
     for (const intersection of intersections) {
         graph[intersection.id] = [];
     }
@@ -45,26 +59,26 @@ function buildGraph(intersections: IntersectionType[]): Record<number, number[]>
             const inter1 = intersections[i];
             const inter2 = intersections[j];
 
-            if (commonLineExists(inter1.lines, inter2.lines)) {
-                graph[inter1.id].push(inter2.id);
+            const commonLine = getCommonLine(inter1.lines, inter2.lines)
+            if (commonLine) {
+                if (dist(inter1.coord, inter2.coord) >= minDist) {
+                    graph[inter1.id].push({ nodeId: inter2.id, edge: commonLine });
+                }
             }
         }
     }
 
     return graph;
+
 }
 
-function commonLineExists(lines1: LineType[], lines2: LineType[]): boolean {
-    if (
-        linesAreSimilar(lines1[0], lines2[0]) 
-        || linesAreSimilar(lines1[0], lines2[1]) 
-        || linesAreSimilar(lines1[1], lines2[0]) 
-        || linesAreSimilar(lines1[1], lines2[1]) 
-    ) {
-        return true;
-    }
+function getCommonLine(lines1: LineType[], lines2: LineType[]): LineType | null {
+    for (let i = 0; i < 2; ++i) 
+        for (let j = 0; j < 2; ++j)
+            if (linesAreSimilar(lines1[i], lines2[j]))
+                return lines1[i];
 
-    return false;
+    return null;
 } 
 
 function linesAreSimilar(line1: LineType, line2: LineType): boolean {
@@ -72,24 +86,34 @@ function linesAreSimilar(line1: LineType, line2: LineType): boolean {
 }
 
 function boundedDfs(
-    neighbors: Record<number, number[]>, 
-    current: number, 
+    neighbors: Record<number, QuadrilateralGraphType[]>, 
+    current: QuadrilateralGraphType, 
     loops: number[][], 
-    seen?: number[]
+    seen?: QuadrilateralGraphType[]
 ): void {
     
     // Default value
     seen ??= [];
 
-    if (seen.includes(current)) {
-        return;
+    // If already traversed through the current node OR edge, abort DFS and return
+    for (const item of seen) {
+        if (
+            item.nodeId === current.nodeId 
+            || (
+                current.edge 
+                && item.edge
+                && linesAreSimilar(current.edge, item.edge)
+            )
+        ) {
+            return;
+        }
     }
 
     seen.push(current);
     if (seen.length === 4) {
         addIfLoop(current, neighbors, seen, loops);
     } else {
-        for (const neighbor of neighbors[current]) {
+        for (const neighbor of neighbors[current.nodeId]) {
             boundedDfs(neighbors, neighbor, loops, seen);
         }
     }
@@ -98,14 +122,29 @@ function boundedDfs(
 }
 
 function addIfLoop(
-    current: number, 
-    neighbors: Record<number, number[]>, 
-    seen: number[], 
+    current: QuadrilateralGraphType, 
+    neighbors: Record<number, QuadrilateralGraphType[]>, 
+    seen: QuadrilateralGraphType[], 
     cycles: number[][]
 ): void {
 
-    if (neighbors[current].includes(seen[0])) {
-        cycles.push([...seen]);
+    for (const nItem of neighbors[current.nodeId]) {
+        // If the last node of the quadrilateral can reach the first node
+        if (nItem.nodeId === seen[0].nodeId) {
+            
+            for (const sItem of seen) {
+                // Not a quadrilateral if an edge is duplicated
+                if (sItem.edge && nItem.edge && linesAreSimilar(sItem.edge, nItem.edge))
+                    return;
+            }
+
+            const cycle = []
+            for (const sItem of seen) {
+                cycle.push(sItem.nodeId);
+            }
+            cycles.push(cycle);
+
+        }
     }
 }
 
@@ -123,6 +162,35 @@ function cyclesToCoords(cycles: number[][], intersections: IntersectionType[]): 
     }
 
     return result;
+}
+
+// The quadrilateral is valid when it does not self-intersect,
+//  and the corner array follow this order: top-left -> top-right -> bottom-right -> bottom-left
+function getValidCoordLoops(coordLoops: CoordType[][]): CoordType[][] {
+    
+    const validLoops: CoordType[][] = [];
+
+    for (const loop of coordLoops) {
+        /*
+            Assume that the corners are A, B, C, D in that order
+            The quadrilateral is valid when:
+                B.x > A.x
+                B.y < C.y
+                D.x < C.x
+                D.y > A.y
+        */
+        // TBD: Is that true?
+        if (
+            loop[1].x > loop[0].x
+            && loop[1].y < loop[2].y
+            && loop[3].x < loop[2].x
+            && loop[3].y > loop[0].y
+        ) {
+            validLoops.push([...loop]);
+        }
+    }
+
+    return validLoops;
 }
 
 function nodeToCoord(node: number, intersections: IntersectionType[]): CoordType {

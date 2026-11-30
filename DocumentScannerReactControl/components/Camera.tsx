@@ -40,6 +40,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 	const scanLoopIdRef = useRef<number | null>(null);
 	const mediaStreamRef = useRef<MediaStream | null>(null);
+	const cornerRadiusRef = useRef<number>(0);
 
 	async function startCamera(): Promise<void> {
 		try {
@@ -131,7 +132,13 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			});
 			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-			const resizedCorners = await scanner.scanDocumentAsync(canvas);
+			// Radius of the corner cirlcles
+			// Scale with camera's resolution
+			cornerRadiusRef.current = (videoHeightWidth.width + videoHeightWidth.height) / 100;
+			// Then rescale again because the image to be analyzed is smaller
+			const cornerRadius = cornerRadiusRef.current * resizeScale;
+
+			const resizedCorners = await scanner.scanDocumentAsync(canvas, cornerRadius * 2);
 			const corners = resizedCorners.map(corner => ({
 				x: corner.x / resizeScale,
 				y: corner.y / resizeScale
@@ -158,7 +165,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 		// Radius of the corner cirlcles
 		// Scale with camera's resolution
-		const cornerRadius = (videoHeightWidth.width + videoHeightWidth.height) / 100;
+		const cornerRadius = cornerRadiusRef.current;
 
 		return (
 			<svg
@@ -240,7 +247,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				Take photo
 
 				<div className="version-info">
-					{`v0.10.3`}
+					{`v0.11.3`}
 				</div>
 
 			</button>

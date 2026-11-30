@@ -1,6 +1,7 @@
 // TBD: Recheck functions, then comment on what each part does
 
 import * as cv from "@techstark/opencv-js";
+import { dist } from "./utils";
 
 export function getTransformPerspectiveImageData(
     srcCanvas: HTMLCanvasElement,
@@ -67,9 +68,4 @@ export function rotate90Clockwise(canvas: HTMLCanvasElement): void {
     // Memory management. Every cv.Mat must be explicitly deleted
     src.delete();
     rotated.delete();
-}
-
-// Calculate distance between 2 points
-function dist(start: { x: number, y: number }, end: { x: number, y: number }): number {
-    return Math.sqrt((start.x - end.x) * (start.x - end.x) + (start.y - end.y) * (start.y - end.y));
 }

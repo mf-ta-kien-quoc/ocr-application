@@ -3,7 +3,8 @@ import { IntersectionType } from "../opencv/utils";
 
 self.onmessage = (event: MessageEvent) => {
     const intersections: IntersectionType[] = event.data.intersections;
-    const quadrilaterals = findQuadrilaterals(intersections);
+    const minDist: number = event.data.minDist;
+    const quadrilaterals = findQuadrilaterals(intersections, minDist);
     const largestQuadrilateral = findLargestQuadrilateral(quadrilaterals);
     self.postMessage({ largestQuadrilateral }); // { largestQuadrilateral } = { largestQuadrilateral: largestQuadrilateral }
 };

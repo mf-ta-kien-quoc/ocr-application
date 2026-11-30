@@ -8,7 +8,7 @@ export function findIntersections(
 ): IntersectionType[] {
 
     // Default value
-    angleThreshold ??= 45;
+    angleThreshold ??= 60;
 
     const intersections: IntersectionType[] = [];
     let vertexId = 0;
@@ -45,9 +45,11 @@ function angleIsValid(line1: LineType, line2: LineType, angleThreshold: number):
     return linesAngle(line1, line2) > angleThreshold
 }
 
-// Angle in degrees
 function linesAngle(line1: LineType, line2: LineType): number {
-    return Math.abs(line1.theta - line2.theta) * 180 / Math.PI;
+    // Angle in degrees
+    const angle = Math.abs(line1.theta - line2.theta) * 180 / Math.PI;
+    // Normalize the angle between 0-90 deg
+    return Math.min(angle, 180 - angle);
 }
 
 function findIntersectionCoord(line1: LineType, line2: LineType): CoordType {

@@ -38,3 +38,8 @@ export const clearAsyncInterval = (intervalIndex: number): void => {
         asyncIntervals[intervalIndex] = false;
     }
 };
+
+// Calculate distance between 2 points
+export function dist(start: CoordType, end: CoordType): number {
+    return Math.sqrt((start.x - end.x) * (start.x - end.x) + (start.y - end.y) * (start.y - end.y));
+}

@@ -10,6 +10,7 @@ let quadrilateralsWorkerBlobUrl: string | null = null;
 // Returns the 4 corners of the detected document
 export async function scanDocumentAsync(
     canvas: HTMLCanvasElement,
+    minDist: number,
 ): Promise<CoordType[]> {
 
     const src = cv.imread(canvas);
@@ -39,7 +40,7 @@ export async function scanDocumentAsync(
     const intersections = findIntersections(linesList, canvas.width, canvas.height);
 
     // Get the largest quadrilateral formed by intersections
-    const largestQuadrilateral = await findLargestQuadrilateralAsync(intersections);
+    const largestQuadrilateral = await findLargestQuadrilateralAsync(intersections, minDist);
     const orderedPoints = orderPoints(largestQuadrilateral);
 
     // // TBD Debug
@@ -112,6 +113,7 @@ function medianPixelValue(image: cv.Mat): number {
 
 function findLargestQuadrilateralAsync(
     intersections: IntersectionType[],
+    minDist: number,
     timeoutTime = 5000
 ): Promise<CoordType[]> {
 
@@ -151,7 +153,8 @@ function findLargestQuadrilateralAsync(
 
         }, timeoutTime);
 
-        quadrilateralsWorker?.postMessage({ intersections }); // { intersections } = { intersections: intersections }
+        // { intersections } = { intersections: intersections }
+        quadrilateralsWorker?.postMessage({ intersections, minDist });
     });
 }
 
@@ -204,25 +207,17 @@ function debugIntersections(image: cv.Mat, intersections: IntersectionType[]): v
 }
 
 // Reorder points to correct order: top-left -> top-right -> bottom-right -> bottom-left
-// TBD: (Is it?)
-function orderPoints(p: { x: number, y: number }[]): { x: number, y: number }[] {
-    const s = p.map(pt => pt.x + pt.y);
-    const d = p.map(pt => pt.y - pt.x);
+function orderPoints(points: { x: number, y: number }[]): { x: number, y: number }[] {
+    
+    const sum = points.map(p => p.x + p.y);
+    // Consider the point with the smallest sum of x and y as the top-left point
+    const topLeftIndex = sum.indexOf(Math.min(...sum));
 
-    // Point coordination on the *resized* image
-    const smallPoints = [
-        p[s.indexOf(Math.min(...s))], // Top-left
-        p[d.indexOf(Math.min(...d))], // Top-right
-        p[s.indexOf(Math.max(...s))], // Bottom-right
-        p[d.indexOf(Math.max(...d))]  // Bottom-left
-    ];
+    const newPoints: { x: number, y: number }[] = [];
+    for (let i = 0; i < 4; ++i) {
+        newPoints.push(points[(topLeftIndex + i) % 4]);
+    }
 
-    const points = smallPoints.map(point => {
-        return {
-            x: point.x,
-            y: point.y,
-        }
-    });
+    return newPoints;
 
-    return points;
 }
