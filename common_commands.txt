@@ -1,0 +1,10 @@
+- Build (especially important for web worker files):
+    npm run build
+
+- Export to Solution to be imported into Power Apps:
+    cd DocumentScannerReactControl/Solutions
+    pac solution add-reference --path ../../
+    dotnet build
+
+- Test run on PC
+    npm start watch
