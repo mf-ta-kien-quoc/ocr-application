@@ -1,6 +1,6 @@
 // TBD: Recheck functions, then comment on what each part does
 
-import { CoordType, IntersectionType, LineType } from "./utils";
+import { CoordType, IntersectionType, LineType, ArrayMatType } from "./utils";
 import { dist } from "./utils";
 
 type QuadrilateralGraphType = {
@@ -8,7 +8,11 @@ type QuadrilateralGraphType = {
     edge: LineType | null,
 };
 
-export function findQuadrilaterals(intersections: IntersectionType[], minDist: number): CoordType[][] {
+export function findQuadrilaterals(
+    intersections: IntersectionType[], 
+    minDist: number, 
+    arrayDist: ArrayMatType
+): CoordType[][] {
     const graph = buildGraph(intersections, minDist);
     const loops: number[][] = [];
     for (const node in graph) {
@@ -18,7 +22,11 @@ export function findQuadrilaterals(intersections: IntersectionType[], minDist: n
     const coordLoops = cyclesToCoords(loops, intersections);
     const validCoordLoops = getValidCoordLoops(coordLoops);
 
-    return validCoordLoops;
+    // TBD: need to test more param
+    const edgeSupportThreshold = 0.5;
+    const sufficentEdgeSupportLoops = getSufficentEdgeSupportLoops(validCoordLoops, arrayDist, edgeSupportThreshold);
+
+    return sufficentEdgeSupportLoops;
 }
 
 export function findLargestQuadrilateral(loopsInCoord: CoordType[][]): CoordType[] {
@@ -192,6 +200,83 @@ function getValidCoordLoops(coordLoops: CoordType[][]): CoordType[][] {
 
     return validLoops;
 }
+
+function getSufficentEdgeSupportLoops(
+    coordLoops: CoordType[][], 
+    arrayDistMap: ArrayMatType, 
+    threshold: number
+): CoordType[][] {
+    
+    const sufficientEdgeSupportLoops: CoordType[][] = [];
+    for (const coordLoop of coordLoops) {
+        const edgeSupportPoint = calculateEdgeSupport(arrayDistMap, coordLoop);
+        console.log(edgeSupportPoint);
+        if (edgeSupportPoint >= threshold) {
+            sufficientEdgeSupportLoops.push(coordLoop);
+        }
+    }
+
+    return sufficientEdgeSupportLoops;
+}
+
+// Calculate the percentage of sampled points along the quadrilateral edges
+//  that have a corresponding edge pixel in the edge map within a certain tolerance distance
+function calculateEdgeSupport(
+    arrayDist: ArrayMatType, 
+    quadrilateral: CoordType[], 
+    tolerance?: number
+): number {
+
+    // Default value
+    // TBD: need to test more param
+    tolerance ??= 2;
+
+    let total = 0;
+    let count = 0;
+    for (let i = 0; i < 4; ++i) {
+        const samplePoints = sampleLine(quadrilateral[i], quadrilateral[(i + 1) % 4]);
+        
+        for (const point of samplePoints) {
+            ++count;
+
+            const x = point.x;
+            const y = point.y;
+
+            // Score calculated based on the Gaussian function, 
+            //  where the score is 1 when the distance is 0, 
+            //  and approaches 0 as the distance increases
+            total += Math.exp(-1 * Math.pow(arrayDist.data[y][x] / (2 * tolerance), 2));
+        }
+        
+    }
+
+    return total / count;
+
+}
+
+// Generate a set of points along the line segment to be sampled
+function sampleLine(p1: CoordType, p2: CoordType, spacing?: number): CoordType[] {
+
+    // Default value
+    spacing ??= 2;
+
+    const length = dist(p1, p2);
+    const steps = Math.max(1, Math.ceil(length / spacing)); // Number of steps to take along the line with the current spacing
+
+    const samplePoints: CoordType[] = [];
+
+    for (let i = 0; i <= steps; ++i) {
+        const t = i / steps; // How far along the line segment we are (for example, t=0.5 means halfway)
+
+        samplePoints.push({
+            x: Math.round(p1.x + t * (p2.x - p1.x)),
+            y: Math.round(p1.y + t * (p2.y - p1.y)),
+        });
+    }
+
+    return samplePoints;
+
+} 
 
 function nodeToCoord(node: number, intersections: IntersectionType[]): CoordType {
     for (const corner of intersections) {

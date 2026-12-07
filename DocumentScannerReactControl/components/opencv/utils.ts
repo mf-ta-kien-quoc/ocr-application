@@ -14,6 +14,12 @@ export type CoordType = {
     y: number,
 }
 
+export type ArrayMatType = {
+    cols: number,
+    rows: number,
+    data: number[][],
+}
+
 export type ImageSrcType = ImageBitmap;
 
 // Async intervals

@@ -107,7 +107,7 @@ export const TestUpload: FunctionComponent<TestUploadProps> = (props) => {
 			});
 			ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-			const cornerRadius = (videoHeightWidth.width + videoHeightWidth.height) / 100 * resizeScale;
+			const cornerRadius = (image.naturalWidth + image.naturalHeight) / 100 * resizeScale;
 
             const resizedCorners: CoordType[] = await scanner.scanDocumentAsync(canvas, cornerRadius);
             const corners = resizedCorners.map(corner => ({

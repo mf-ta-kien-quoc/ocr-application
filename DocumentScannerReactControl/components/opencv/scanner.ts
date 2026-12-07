@@ -1,7 +1,7 @@
 import * as cv from "@techstark/opencv-js";
 import { detectLines } from "./houghLines";
 import { findIntersections } from "./intersections";
-import { CoordType, IntersectionType, LineType } from "./utils";
+import { CoordType, IntersectionType, LineType, ArrayMatType } from "./utils";
 import { quadrilateralsWorkerSource } from "../../generated/quadrilaterals.worker";
 
 let quadrilateralsWorker: Worker | null = null;
@@ -40,8 +40,8 @@ export async function scanDocumentAsync(
     const intersections = findIntersections(linesList, canvas.width, canvas.height);
 
     // Get the largest quadrilateral formed by intersections
-    const largestQuadrilateral = await findLargestQuadrilateralAsync(intersections, minDist);
-    const orderedPoints = orderPoints(largestQuadrilateral);
+    const finalQuadrilateral = await findFinalQuadrilateeralAsync(intersections, minDist, edges);
+    const orderedPoints = orderPoints(finalQuadrilateral);
 
     // // TBD Debug
     // const result = new cv.Mat();
@@ -111,9 +111,10 @@ function medianPixelValue(image: cv.Mat): number {
     return 0;
 }
 
-function findLargestQuadrilateralAsync(
+function findFinalQuadrilateeralAsync(
     intersections: IntersectionType[],
     minDist: number,
+    edges: cv.Mat,
     timeoutTime = 5000
 ): Promise<CoordType[]> {
 
@@ -134,13 +135,13 @@ function findLargestQuadrilateralAsync(
     // If timeout is reached, return default quadrilateral and terminate the worker
     return new Promise<CoordType[]>((resolve) => {
         quadrilateralsWorker!.onmessage = (event: MessageEvent) => {
-            const largestQuadrilateral: CoordType[] = event.data.largestQuadrilateral;
+            const finalQuadrilateral: CoordType[] = event.data.finalQuadrilateral;
             clearTimeout(timeout);
-            resolve(largestQuadrilateral);
+            resolve(finalQuadrilateral);
         };
 
         const timeout = setTimeout(() => {
-            
+
             quadrilateralsWorker?.terminate();
             quadrilateralsWorker = null;
 
@@ -153,9 +154,42 @@ function findLargestQuadrilateralAsync(
 
         }, timeoutTime);
 
-        // { intersections } = { intersections: intersections }
-        quadrilateralsWorker?.postMessage({ intersections, minDist });
+        const arrayDist = getArrayDistMap(edges);
+
+        quadrilateralsWorker?.postMessage({
+            intersections: intersections,
+            minDist: minDist,
+            arrayDist: arrayDist,
+        });
     });
+}
+
+// Get Distance map from Edge map, then extract data to 2D Array
+function getArrayDistMap(edges: cv.Mat): ArrayMatType {
+
+    const inverted = new cv.Mat();
+    const distance = new cv.Mat();
+
+    cv.bitwise_not(edges, inverted);
+    cv.distanceTransform(inverted, distance, cv.DIST_L2, cv.DIST_MASK_3);
+
+    const arrayDist: ArrayMatType = {
+        cols: distance.cols,
+        rows: distance.rows,
+        data: [],
+    };
+
+    for (let y = 0; y < distance.rows; ++y) {
+        const start = y * distance.cols;
+        const end = start + distance.cols;
+        arrayDist.data.push(Array.from(distance.data32F.slice(start, end)));
+    }
+
+    // Memory management. Every cv.Mat must be explicitly deleted
+    inverted.delete();
+    distance.delete();
+
+    return arrayDist;
 }
 
 function debugHoughLines(image: cv.Mat, linesList: LineType[]): void {
@@ -208,7 +242,7 @@ function debugIntersections(image: cv.Mat, intersections: IntersectionType[]): v
 
 // Reorder points to correct order: top-left -> top-right -> bottom-right -> bottom-left
 function orderPoints(points: { x: number, y: number }[]): { x: number, y: number }[] {
-    
+
     const sum = points.map(p => p.x + p.y);
     // Consider the point with the smallest sum of x and y as the top-left point
     const topLeftIndex = sum.indexOf(Math.min(...sum));
