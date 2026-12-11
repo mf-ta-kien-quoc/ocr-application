@@ -1,4 +1,4 @@
-import { CoordType, IntersectionType, LineType } from "./utils";
+import { CoordType, IntersectionType, LineType } from "../utils";
 
 export function findIntersections(
     linesList: LineType[], 

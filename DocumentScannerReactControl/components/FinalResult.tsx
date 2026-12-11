@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as utils from "./opencv/finalResultUtils";
-import { ImageSrcType, OcrResultType } from "./opencv/utils";
+import { ImageSrcType, OcrResultType } from "./utils";
 import { readDocumentImage } from "./ocr/documentIntelligence";
 
 export type FinalResultProp = {

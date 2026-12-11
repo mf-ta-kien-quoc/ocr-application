@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef, ChangeEvent } from "react";
 import * as scanner from "./opencv/scanner";
-import { CoordType, ImageSrcType } from "./opencv/utils";
+import { CoordType, ImageSrcType } from "./utils";
 
 export type TestUploadProps = {
     onTakeImage: (

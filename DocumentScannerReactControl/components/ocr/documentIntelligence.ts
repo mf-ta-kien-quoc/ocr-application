@@ -2,7 +2,7 @@ import {
     DocumentAnalysisClient, AzureKeyCredential, FormRecognizerRequestBody,
     AnalyzeResult, AnalyzedDocument
 } from "@azure/ai-form-recognizer";
-import { OcrResultType } from "../opencv/utils";
+import { OcrResultType } from "../utils";
 
 // TBD: Catch API error and notify user via app notification or something
 export async function readDocumentImage(document: FormRecognizerRequestBody): Promise<OcrResultType[]> {

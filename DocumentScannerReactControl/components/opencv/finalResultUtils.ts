@@ -1,7 +1,7 @@
 // TBD: Recheck functions, then comment on what each part does
 
 import * as cv from "@techstark/opencv-js";
-import { dist } from "./utils";
+import { dist } from "../utils";
 
 export function getTransformPerspectiveImageData(
     srcCanvas: HTMLCanvasElement,

@@ -1,7 +1,7 @@
 // TBD: Recheck functions, then comment on what each part does
 
-import { CoordType, IntersectionType, LineType, ArrayMatType } from "./utils";
-import { dist } from "./utils";
+import { CoordType, IntersectionType, LineType, ArrayMatType } from "../utils";
+import { dist } from "../utils";
 
 type QuadrilateralGraphType = {
     nodeId: number,

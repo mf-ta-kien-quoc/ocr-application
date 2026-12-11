@@ -1,7 +1,7 @@
 import * as cv from "@techstark/opencv-js";
 import { detectLines } from "./houghLines";
 import { findIntersections } from "./intersections";
-import { CoordType, IntersectionType, LineType, ArrayMatType } from "./utils";
+import { CoordType, IntersectionType, LineType, ArrayMatType } from "../utils";
 import { quadrilateralsWorkerSource } from "../../generated/quadrilaterals.worker";
 
 let quadrilateralsWorker: Worker | null = null;

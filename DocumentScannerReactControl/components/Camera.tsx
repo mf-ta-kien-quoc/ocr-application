@@ -1,7 +1,7 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as scanner from "./opencv/scanner";
-import { ImageSrcType, setAsyncInterval, clearAsyncInterval } from "./opencv/utils";
+import { ImageSrcType, setAsyncInterval, clearAsyncInterval } from "./utils";
 
 export type CameraProps = {
 	onTakeImage: (

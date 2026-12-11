@@ -1,5 +1,5 @@
 import { findQuadrilaterals, findLargestQuadrilateral } from "../opencv/quadrilaterals";
-import { IntersectionType, ArrayMatType } from "../opencv/utils";
+import { IntersectionType, ArrayMatType } from "../utils";
 
 self.onmessage = (event: MessageEvent) => {
     const intersections: IntersectionType[] = event.data.intersections;

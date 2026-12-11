@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { FunctionComponent, PointerEvent, useState, useEffect, useRef } from "react";
-import { ImageSrcType } from "./opencv/utils";
+import { ImageSrcType } from "./utils";
 
 export type ImageCutterProp = {
     imageSrc: ImageSrcType,

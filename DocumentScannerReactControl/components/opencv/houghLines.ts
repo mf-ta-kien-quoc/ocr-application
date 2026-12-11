@@ -1,5 +1,5 @@
 import * as cv from "@techstark/opencv-js";
-import { LineType } from "./utils";
+import { LineType } from "../utils";
 
 export function detectLines(
     image: cv.Mat, 

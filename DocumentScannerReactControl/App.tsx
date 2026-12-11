@@ -4,7 +4,7 @@ import { ImageCutter } from "./components/ImageCutter";
 import { FinalResult } from "./components/FinalResult";
 
 import { TestUpload } from "./components/TestUpload";
-import { ImageSrcType } from "./components/opencv/utils";
+import { ImageSrcType } from "./components/utils";
 
 
 enum Screen {
