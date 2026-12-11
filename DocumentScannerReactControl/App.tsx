@@ -48,29 +48,17 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
 
     private handleContinueToFinalResult = (
-        imageSrc: ImageSrcType, 
-        imageHeightWidth: { width: number, height: number },
         corners: { x: number, y: number }[]
     ) => {
         this.setState({
             screen: Screen.FinalResult,
-            imageSrc: imageSrc,
-            imageHeightWidth: imageHeightWidth,
             corners: corners,
         });
     }
 
-    // TBD: Similar to handleTakeImage; group into one function?
-    private handleReturnToImageCutter = (
-        imageSrc: ImageSrcType, 
-        imageHeightWidth: { width: number, height: number },
-        corners: { x: number, y: number }[]
-    ) => {
+    private handleReturnToImageCutter = () => {
         this.setState({
             screen: Screen.ImageCutter,
-            imageSrc: imageSrc,
-            imageHeightWidth: imageHeightWidth,
-            corners: corners,
         });
     }
 
@@ -101,7 +89,6 @@ export class App extends React.Component<IAppProps, IAppState> {
                 return (
                     <FinalResult
                         imageSrc={this.state.imageSrc!}
-                        imageHeightWidth={this.state.imageHeightWidth!}
                         corners={this.state.corners!}
                         onReturn={this.handleReturnToImageCutter}
                     />

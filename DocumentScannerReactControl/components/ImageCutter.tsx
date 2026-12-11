@@ -10,8 +10,6 @@ export type ImageCutterProp = {
     corners: { x: number, y: number }[],
     onReturn: () => void,
     onContinue: (
-        imageSrc: ImageSrcType,
-        imageHeightWidth: { width: number, height: number },
         corners: { x: number, y: number }[]
     ) => void,
 };
@@ -211,7 +209,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
         return (
             <button
                 className="image-cutter-button"
-                onClick={e => props.onContinue(props.imageSrc, props.imageHeightWidth, overlayCorners)}
+                onClick={e => props.onContinue(overlayCorners)}
             >
                 Continue
             </button>

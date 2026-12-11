@@ -6,13 +6,8 @@ import { readDocumentImage } from "./ocr/documentIntelligence";
 
 export type FinalResultProp = {
     imageSrc: ImageSrcType,
-    imageHeightWidth: { width: number, height: number },
     corners: { x: number, y: number }[],
-    onReturn: (
-        imageSrc: ImageSrcType,
-        imageHeightWidth: { width: number, height: number },
-        corners: { x: number, y: number }[]
-    ) => void,
+    onReturn: () => void,
 }
 
 export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
@@ -58,7 +53,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     const ReturnButton: FunctionComponent = () => {
         return (
             <button
-                onClick={e => props.onReturn(props.imageSrc, props.imageHeightWidth, props.corners)}
+                onClick={e => props.onReturn()}
                 className="final-result-button"
                 disabled={isLoading}
             >
