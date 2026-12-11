@@ -86,8 +86,15 @@
 .image-cutter-button,
 .final-result-button {
     height: 100%;
-    width: 48%;
     font-size: 5cqh; /* 5% container's height = 1/2 the button's height */
+}
+
+.image-cutter-button {
+    width: 48%;
+}
+
+.final-result-button {
+    width: 33%;
 }
 
 .camera-error,
@@ -114,7 +121,8 @@
     font-size: 10dvh;
 }
 
-.camera-loading {
+.camera-loading,
+.final-result-loading {
     opacity: 0.5;
 }
 

@@ -210,7 +210,6 @@ function getSufficentEdgeSupportLoops(
     const sufficientEdgeSupportLoops: CoordType[][] = [];
     for (const coordLoop of coordLoops) {
         const edgeSupportPoint = calculateEdgeSupport(arrayDistMap, coordLoop);
-        console.log(edgeSupportPoint);
         if (edgeSupportPoint >= threshold) {
             sufficientEdgeSupportLoops.push(coordLoop);
         }

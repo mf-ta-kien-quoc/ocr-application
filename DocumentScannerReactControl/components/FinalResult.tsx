@@ -1,7 +1,8 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as utils from "./opencv/finalResultUtils";
-import { ImageSrcType } from "./opencv/utils";
+import { ImageSrcType, OcrResultType } from "./opencv/utils";
+import { readDocumentImage } from "./ocr/documentIntelligence";
 
 export type FinalResultProp = {
     imageSrc: ImageSrcType,
@@ -17,6 +18,7 @@ export type FinalResultProp = {
 export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [ocrResults, setOcrResults] = useState<OcrResultType[] | null>(null);
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -58,6 +60,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
             <button
                 onClick={e => props.onReturn(props.imageSrc, props.imageHeightWidth, props.corners)}
                 className="final-result-button"
+                disabled={isLoading}
             >
                 Return
             </button>
@@ -65,6 +68,11 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     }
 
     const rotateCanvas = () => {
+        // If already read the document image and added layout texts,
+        //  do not allow user to rotate image
+        if (ocrResults)
+            return;
+
         if (!canvasRef.current)
             return;
 
@@ -98,9 +106,70 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
             <button
                 onClick={rotateCanvas}
                 className="final-result-button"
+                disabled={!!ocrResults || isLoading}
             >
                 Rotate
             </button>
+        )
+    }
+
+    const readDocumentCanvas = async () => {
+        // If already read the document image, no need to read again
+        if (ocrResults)
+            return;
+
+        setIsLoading(true);
+
+        if (!canvasRef.current)
+            return;
+
+        const canvas = canvasRef.current;
+        const imageBlob: Blob | null = await new Promise(resolve => {
+            canvas.toBlob(blob => resolve(blob));
+        });
+        if (imageBlob) {
+            const newOcrResult = await readDocumentImage(imageBlob);
+            setOcrResults(newOcrResult);
+            console.log(newOcrResult);
+        }
+
+        setIsLoading(false);
+    }
+
+    const OCRButton: FunctionComponent = () => {
+        return (
+            <button
+                onClick={readDocumentCanvas}
+                className="final-result-button"
+                disabled={!!ocrResults || isLoading}
+            >
+                Analyze
+            </button>
+        )
+    }
+
+    // TBD: Overlay only in correct position if image is not rotated at all
+    // TBD: Change class name
+    // TBD: Show text & copy to clipboard when click
+    const TextOverlay: FunctionComponent = () => {
+        if (!canvasRef.current) return null;
+        return (
+            <svg
+                className="image-cutter-overlay"
+                viewBox={`0 0 ${canvasRef.current.width} ${canvasRef.current.height}`}
+                preserveAspectRatio="xMidYMid meet"
+            >
+                {
+                    ocrResults?.map((result, index) => (
+                        <polygon
+                            key={index}
+                            className="image-cutter-overlay-polygon"
+                            points={result.position.map(corner => `${corner.x},${corner.y}`).join(" ")}
+                            onClick={() => console.log(result.line)}
+                        />
+                    ))
+                }
+            </svg>
         )
     }
 
@@ -116,10 +185,12 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                     ref={canvasRef}
                     className="final-result-image"
                 />
+                <TextOverlay />
             </div>
             <div className="final-result-button-container">
                 <ReturnButton />
                 <RotateButton />
+                <OCRButton />
             </div>
         </div>
     );

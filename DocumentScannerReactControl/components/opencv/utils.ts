@@ -20,6 +20,11 @@ export type ArrayMatType = {
     data: number[][],
 }
 
+export type OcrResultType = {
+    position: CoordType[],
+    line: string,
+}
+
 export type ImageSrcType = ImageBitmap;
 
 // Async intervals
