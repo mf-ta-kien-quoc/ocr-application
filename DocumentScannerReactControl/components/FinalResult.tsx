@@ -2,43 +2,81 @@ import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as utils from "./opencv/finalResultUtils";
 import { ImageSrcType, OcrResultType } from "./utils";
-import { readDocumentImage } from "./ocr/documentIntelligence";
+import { readGeneralDocumentAsync } from "./ocr/documentIntelligence";
+import { getRotatedClockwiseImageBlobAsync } from "./opencv/finalResultUtils";
 
 export type FinalResultProp = {
     imageSrc: ImageSrcType,
     corners: { x: number, y: number }[],
+    cutImageSrc?: ImageSrcType,
     onReturn: () => void,
+    onFinishOcr: (
+        cutImageSrc: ImageSrcType,
+        ocrResults: OcrResultType[],
+    ) => void,
 }
 
 export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
     const [isLoading, setIsLoading] = useState<boolean>(true);
-    const [ocrResults, setOcrResults] = useState<OcrResultType[] | null>(null);
+    const [errorMessage, setErrorMessage] = useState<string>("");
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     const rotateAngleRef = useRef<number>(0);
 
+    const imageSizeLimit = 4 * 1024 * 1024; // 4 MB
+
     useEffect(() => {
 
-        if (!canvasRef.current) 
+        if (!canvasRef.current)
             return;
 
-        const bitmap = props.imageSrc;
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d")!;
-
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-
-        ctx.drawImage(bitmap, 0, 0);
-
         const finalImageCanvas = canvasRef.current;
-        utils.transformPerspective(canvas, finalImageCanvas, props.corners);
+
+        if (props.cutImageSrc) {
+
+            const ctx = finalImageCanvas.getContext("2d")!;
+            const bitmap = props.cutImageSrc;
+
+            finalImageCanvas.width = bitmap.width;
+            finalImageCanvas.height = bitmap.height;
+
+            ctx.drawImage(bitmap, 0, 0);
+
+        } else {
+            const bitmap = props.imageSrc;
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d")!;
+
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+
+            ctx.drawImage(bitmap, 0, 0);
+
+            utils.transformPerspective(canvas, finalImageCanvas, props.corners);
+        }
 
         setIsLoading(false);
 
-    }, [canvasRef]);
+    }, []);
+
+    const ErrorNotice: FunctionComponent = () => {
+        if (!errorMessage) return null
+        return (
+            <div className="error-notice-overlay">
+                <div className="error-notice-text-area">
+                    {errorMessage}
+                </div>
+                <button
+                    className="error-notice-button"
+                    onClick={e => setErrorMessage("")}
+                >
+                    Back
+                </button>
+            </div>
+        )
+    }
 
     // TBD: This component is similar to Camera's Loading
     //      => Could be combined into one?
@@ -63,11 +101,6 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     }
 
     const rotateCanvas = () => {
-        // If already read the document image and added layout texts,
-        //  do not allow user to rotate image
-        if (ocrResults)
-            return;
-
         if (!canvasRef.current)
             return;
 
@@ -92,7 +125,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
             scale = newScale / originalScale;
         }
-        
+
         canvas.style.transform = `rotate(${rotateAngle}deg) scale(${scale})`;
     }
 
@@ -101,75 +134,88 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
             <button
                 onClick={rotateCanvas}
                 className="final-result-button"
-                disabled={!!ocrResults || isLoading}
+                disabled={isLoading}
             >
                 Rotate
             </button>
         )
     }
 
-    const readDocumentCanvas = async () => {
-        // If already read the document image, no need to read again
-        if (ocrResults)
-            return;
-
+    const readDocumentCanvasAsync = async () => {
         setIsLoading(true);
 
         if (!canvasRef.current)
             return;
 
         const canvas = canvasRef.current;
-        const imageBlob: Blob | null = await new Promise(resolve => {
-            canvas.toBlob(blob => resolve(blob));
-        });
-        if (imageBlob) {
-            const newOcrResult = await readDocumentImage(imageBlob);
-            setOcrResults(newOcrResult);
-            console.log(newOcrResult);
+        let imageBlob: Blob | null = null;
+        if (rotateAngleRef.current !== 0) {
+            imageBlob = await getRotatedClockwiseImageBlobAsync(canvas, rotateAngleRef.current);
+        } else {
+            imageBlob = await new Promise(resolve => {
+                canvas.toBlob(blob => resolve(blob));
+            });
         }
 
-        setIsLoading(false);
+        if (imageBlob) {
+            let validBlob = imageBlob;
+            const bitmap = await createImageBitmap(imageBlob);
+            let scale = 1;
+
+            if (imageBlob.size > imageSizeLimit) {
+                scale = imageSizeLimit / imageBlob.size;
+                validBlob = await compressImageFromBitmapAsync(bitmap, scale);
+            }
+
+            const ocrResultsOrError = await readGeneralDocumentAsync(validBlob);
+
+            if (ocrResultsOrError.errorMsg) {
+                setErrorMessage(ocrResultsOrError.errorMsg);
+                setIsLoading(false);
+            } else {
+                const ocrResults = ocrResultsOrError.ocrResults;
+                const rescaledOcrResults: OcrResultType[] = [];
+                for (const result of ocrResults) {
+                    rescaledOcrResults.push({
+                        polygon: result.polygon.map(coord => {
+                            return { x: Math.round(coord.x / scale), y: Math.round(coord.y / scale) }
+                        }),
+                        textKey: result.textKey,
+                        textValue: result.textValue,
+                    })
+                }
+                props.onFinishOcr(bitmap, rescaledOcrResults);
+            }
+        }
+    }
+
+    const compressImageFromBitmapAsync = async (bitmap: ImageBitmap, scale: number): Promise<Blob> => {
+        const newWidth = Math.round(bitmap.width * scale);
+        const newHeight = Math.round(bitmap.height * scale);
+
+        const canvas = new OffscreenCanvas(newWidth, newHeight);
+        const ctx = canvas.getContext("2d")!;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, newWidth, newHeight);
+
+        return await canvas.convertToBlob();
     }
 
     const OCRButton: FunctionComponent = () => {
         return (
             <button
-                onClick={readDocumentCanvas}
+                onClick={() => void readDocumentCanvasAsync()}
                 className="final-result-button"
-                disabled={!!ocrResults || isLoading}
+                disabled={isLoading || !!errorMessage} // Don't allow OCR when error message is showing
             >
                 Analyze
             </button>
         )
     }
 
-    // TBD: Overlay only in correct position if image is not rotated at all
-    // TBD: Change class name
-    // TBD: Show text & copy to clipboard when click
-    const TextOverlay: FunctionComponent = () => {
-        if (!canvasRef.current) return null;
-        return (
-            <svg
-                className="image-cutter-overlay"
-                viewBox={`0 0 ${canvasRef.current.width} ${canvasRef.current.height}`}
-                preserveAspectRatio="xMidYMid meet"
-            >
-                {
-                    ocrResults?.map((result, index) => (
-                        <polygon
-                            key={index}
-                            className="image-cutter-overlay-polygon"
-                            points={result.position.map(corner => `${corner.x},${corner.y}`).join(" ")}
-                            onClick={() => console.log(result.line)}
-                        />
-                    ))
-                }
-            </svg>
-        )
-    }
-
     return (
-        <div className="overall-container">
+        <div className="overall-container" style={{ position: "relative" }}>
+            <ErrorNotice />
             <div className="final-result-container">
                 {
                     isLoading
@@ -180,7 +226,6 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                     ref={canvasRef}
                     className="final-result-image"
                 />
-                <TextOverlay />
             </div>
             <div className="final-result-button-container">
                 <ReturnButton />

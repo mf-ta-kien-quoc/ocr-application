@@ -56,16 +56,33 @@ export function transformPerspective(
     showTransformPerspectiveImageData(imageData, destCanvas);
 }
 
-// TBD: Unused
-export function rotate90Clockwise(canvas: HTMLCanvasElement): void {
+export function getRotatedClockwiseImageBlobAsync(
+    canvas: HTMLCanvasElement, 
+    angle: number
+): Promise<Blob | null> {
+
     const src = cv.imread(canvas);
     const rotated = new cv.Mat();
 
-    cv.rotate(src, rotated, cv.ROTATE_90_CLOCKWISE);
+    let rotateCode = cv.ROTATE_90_CLOCKWISE;
+    if (angle === 180) {
+        rotateCode = cv.ROTATE_180;
+    } else if (angle === 270) {
+        rotateCode = cv.ROTATE_90_COUNTERCLOCKWISE;
+    }
 
-    cv.imshow(canvas, rotated);
+    cv.rotate(src, rotated, rotateCode);
+
+    const rotatedCanvas = document.createElement("canvas");
+    rotatedCanvas.width = canvas.width;
+    rotatedCanvas.height = canvas.height;
+    cv.imshow(rotatedCanvas, rotated);
 
     // Memory management. Every cv.Mat must be explicitly deleted
     src.delete();
     rotated.delete();
+
+    return new Promise(resolve => {
+        rotatedCanvas.toBlob(blob => resolve(blob));
+    });
 }

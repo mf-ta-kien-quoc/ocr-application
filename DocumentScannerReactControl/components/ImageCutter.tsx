@@ -38,7 +38,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
 
         setIsLoading(false);
 
-    }, [canvasRef]);
+    }, []);
 
     let draggingCorner: number | null = null;
     const handlePointerDown = (e: PointerEvent<SVGCircleElement>, index: number) => {
@@ -199,6 +199,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
             <button
                 className="image-cutter-button"
                 onClick={props.onReturn}
+                disabled={isLoading}
             >
                 Return
             </button>
@@ -210,6 +211,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
             <button
                 className="image-cutter-button"
                 onClick={e => props.onContinue(overlayCorners)}
+                disabled={isLoading}
             >
                 Continue
             </button>

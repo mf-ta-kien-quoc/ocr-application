@@ -21,8 +21,9 @@ export type ArrayMatType = {
 }
 
 export type OcrResultType = {
-    position: CoordType[],
-    line: string,
+    polygon: CoordType[],
+    textKey: string,
+    textValue: string,
 }
 
 export type ImageSrcType = ImageBitmap;

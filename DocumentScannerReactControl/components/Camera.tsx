@@ -42,7 +42,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 	const mediaStreamRef = useRef<MediaStream | null>(null);
 	const cornerRadiusRef = useRef<number>(0);
 
-	async function startCamera(): Promise<void> {
+	async function startCameraAsync(): Promise<void> {
 		try {
 			const stream: MediaStream = await navigator.mediaDevices.getUserMedia({
 				video: {
@@ -71,7 +71,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 	useEffect(() => {
 
-		startCamera();
+		startCameraAsync();
 
 		if (!cameraVideoRef.current)
 			return;
@@ -226,8 +226,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		if (imageBitmap != null) {
 			props.onTakeImage(imageBitmap, videoHeightWidth, overlayCorners);
 		}
-			
-		setIsLoading(false);
+
 	}
 
 	const Loading: FunctionComponent = () => {
@@ -243,11 +242,12 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 			<button
 				className="camera-button"
 				onClick={() => void takePictureAndSendToNextScreenAsync()}
+				disabled={isLoading}
 			>
 				Take photo
 
 				<div className="version-info">
-					{`v0.12.3`}
+					{`v0.13.5`}
 				</div>
 
 			</button>
