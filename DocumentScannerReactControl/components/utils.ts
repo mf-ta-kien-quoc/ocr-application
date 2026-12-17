@@ -21,10 +21,12 @@ export type ArrayMatType = {
 }
 
 export type OcrResultType = {
-    polygon: CoordType[],
     textKey: string,
-    textValue: string,
+    polygons: CoordType[][],
+    textValues: string[],
 }
+
+export type DocumentType = "businessCard" | "other";
 
 export type ImageSrcType = ImageBitmap;
 

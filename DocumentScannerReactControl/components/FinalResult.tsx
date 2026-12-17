@@ -1,8 +1,8 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as utils from "./opencv/finalResultUtils";
-import { ImageSrcType, OcrResultType } from "./utils";
-import { readGeneralDocumentAsync } from "./ocr/documentIntelligence";
+import { CoordType, DocumentType, ImageSrcType, OcrResultType } from "./utils";
+import { readGeneralDocumentAsync, readBusinessCardAsync } from "./ocr/documentIntelligence";
 import { getRotatedClockwiseImageBlobAsync } from "./opencv/finalResultUtils";
 
 export type FinalResultProp = {
@@ -19,13 +19,15 @@ export type FinalResultProp = {
 export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
     const [isLoading, setIsLoading] = useState<boolean>(true);
+    const [isChoosingDocumentType, setIsChoosingDocumentType] = useState<boolean>(false);
+    const [documentType, setDocumentType] = useState<DocumentType>("businessCard");
     const [errorMessage, setErrorMessage] = useState<string>("");
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     const rotateAngleRef = useRef<number>(0);
 
-    const imageSizeLimit = 4 * 1024 * 1024; // 4 MB
+    const imageSizeLimit = 4 * 1024 * 1024; // Upload limit to Document Intelligence; 4 MB for Free tier
 
     useEffect(() => {
 
@@ -74,6 +76,35 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 >
                     Back
                 </button>
+            </div>
+        )
+    }
+
+    const ChoosingDocumentTypeNotice: FunctionComponent = () => {
+        if (!isChoosingDocumentType) return null
+        return (
+            <div className="error-notice-overlay">
+                <div className="error-notice-text-area">
+                    <div>Choose the type of document:</div>
+                    <select value={documentType} onChange={e => setDocumentType(e.target.value as DocumentType)}>
+                        <option value="businessCard">Business Card</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <button
+                        className="error-notice-button"
+                        onClick={e => setIsChoosingDocumentType(false)}
+                    >
+                        Back
+                    </button>
+                    <button
+                        className="error-notice-button"
+                        onClick={e => void readDocumentCanvasAsync()}
+                    >
+                        Continue
+                </button>
+                </div>
             </div>
         )
     }
@@ -167,22 +198,38 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 validBlob = await compressImageFromBitmapAsync(bitmap, scale);
             }
 
-            const ocrResultsOrError = await readGeneralDocumentAsync(validBlob);
+            let ocrResultsOrError;
+            switch (documentType) {
+                case "businessCard":
+                    ocrResultsOrError = await readBusinessCardAsync(validBlob);
+                    break;
+                default:
+                    ocrResultsOrError = await readGeneralDocumentAsync(validBlob);
+            }
 
             if (ocrResultsOrError.errorMsg) {
                 setErrorMessage(ocrResultsOrError.errorMsg);
                 setIsLoading(false);
             } else {
                 const ocrResults = ocrResultsOrError.ocrResults;
+                console.log(ocrResults);
                 const rescaledOcrResults: OcrResultType[] = [];
                 for (const result of ocrResults) {
-                    rescaledOcrResults.push({
-                        polygon: result.polygon.map(coord => {
+                    
+                    const rescaledPolygons: CoordType[][] = [];
+                    
+                    for (const polygon of result.polygons) {
+                        rescaledPolygons.push(polygon.map(coord => {
                             return { x: Math.round(coord.x / scale), y: Math.round(coord.y / scale) }
-                        }),
+                        }));
+                    }
+                   
+                    rescaledOcrResults.push({
                         textKey: result.textKey,
-                        textValue: result.textValue,
-                    })
+                        polygons: rescaledPolygons,
+                        textValues: [...result.textValues],
+                    });
+
                 }
                 props.onFinishOcr(bitmap, rescaledOcrResults);
             }
@@ -204,7 +251,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     const OCRButton: FunctionComponent = () => {
         return (
             <button
-                onClick={() => void readDocumentCanvasAsync()}
+                onClick={e => setIsChoosingDocumentType(true)}
                 className="final-result-button"
                 disabled={isLoading || !!errorMessage} // Don't allow OCR when error message is showing
             >
@@ -216,6 +263,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     return (
         <div className="overall-container" style={{ position: "relative" }}>
             <ErrorNotice />
+            <ChoosingDocumentTypeNotice />
             <div className="final-result-container">
                 {
                     isLoading

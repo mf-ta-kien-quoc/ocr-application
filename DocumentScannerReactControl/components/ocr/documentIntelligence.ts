@@ -3,13 +3,12 @@ import {
     AnalyzeResult, AnalyzedDocument
 } from "@azure/ai-form-recognizer";
 import { OcrResultType } from "../utils";
-import { error } from "@techstark/opencv-js";
 
 export async function readGeneralDocumentAsync(
     document: FormRecognizerRequestBody
 ): Promise<{ errorMsg?: string, ocrResults: OcrResultType[] }> {
     const ocrResults: OcrResultType[] = [];
-    
+
     const pollResultOrError = await getPollResultAsync("prebuilt-read", document);
 
     if (pollResultOrError.errorMsg) {
@@ -21,17 +20,78 @@ export async function readGeneralDocumentAsync(
     if (!pollResult) return { ocrResults: ocrResults };
     if (!pollResult.pages) return { ocrResults: ocrResults };
 
-    let lineIndex = 1;
     for (const page of pollResult.pages) {
         if (!page.lines) continue;
+
+        const linesResult: OcrResultType = {
+            textKey: "Lines",
+            polygons: [],
+            textValues: [],
+        };
+
         for (const line of page.lines) {
             if (!line.polygon || !line.content) continue;
-            ocrResults.push({
-                polygon: [...line.polygon],
-                textKey: `Line ${lineIndex}`,
-                textValue: line.content,
-            });
-            ++lineIndex;
+            linesResult.polygons.push([...line.polygon]);
+            linesResult.textValues.push(line.content);
+        }
+
+        ocrResults.push(linesResult);
+    }
+
+    return { ocrResults: ocrResults };
+}
+
+export async function readBusinessCardAsync(
+    document: FormRecognizerRequestBody
+): Promise<{ errorMsg?: string, ocrResults: OcrResultType[] }> {
+    const ocrResults: OcrResultType[] = [];
+
+    const pollResultOrError = await getPollResultAsync("prebuilt-businessCard", document);
+
+    if (pollResultOrError.errorMsg) {
+        return { errorMsg: pollResultOrError.errorMsg, ocrResults: ocrResults }
+    }
+
+    const pollResult = pollResultOrError.pollResult;
+    console.log(pollResult);
+
+    if (!pollResult) return { ocrResults: ocrResults };
+    if (!pollResult.documents) return { ocrResults: ocrResults };
+
+    const fieldsKeyValue: Record<string, string> = {
+        ContactNames: "Contact Names",
+        CompanyNames: "Company Names",
+        JobTitles: "Job Titles",
+        Departments: "Departments",
+        Addresses: "Addresses",
+        WorkPhones: "Work Phones",
+        MobilePhones: "Mobile Phones",
+        OtherPhones: "Other Phones",
+        Emails: "Emails"
+    }
+    for (const pollDocument of pollResult.documents) {
+        const fields = pollDocument.fields;
+        for (const key in fieldsKeyValue) {
+
+            const result: OcrResultType = {
+                textKey: key,
+                polygons: [],
+                textValues: [],
+            };
+
+            if (fields[key]) {
+                const fieldObj: any = fields[key]; // eslint-disable-line @typescript-eslint/no-explicit-any
+                const array: any[] = fieldObj.values; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+                for (const item of array) {
+                    result.polygons.push([...item.boundingRegions[0].polygon]);
+                    result.textValues.push(item.content);
+                }
+            } else {
+                result.textValues.push("");
+            }
+
+            ocrResults.push(result);
         }
     }
 
@@ -42,14 +102,14 @@ async function getPollResultAsync(
     modelId: string,
     document: FormRecognizerRequestBody
 ): Promise<{ errorMsg?: string, pollResult?: AnalyzeResult<AnalyzedDocument> }> {
-    
+
     try {
-        
+
         const client = getClient();
         const poller = await client.beginAnalyzeDocument(modelId, document);
 
         const pollResult = await poller.pollUntilDone();
-        
+
         return { pollResult: pollResult }
 
     } catch (error) {
@@ -60,7 +120,7 @@ async function getPollResultAsync(
         } else {
             return { errorMsg: "Document Intelligence API Error: Something happened!" }
         }
-        
+
     }
 
 }

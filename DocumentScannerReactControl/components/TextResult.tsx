@@ -28,7 +28,7 @@ export type TextResultProp = {
 
 export const TextResult: FunctionComponent<TextResultProp> = (props) => {
 
-    const [isImageScreen, setIsImageScreen] = useState<boolean>(true);
+    const [isImageScreen, setIsImageScreen] = useState<boolean>(false);
     const [canvasHeightWidth, setCanvasHeightWidth] = useState<{
         width: number,
         height: number
@@ -36,6 +36,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         width: 0,
         height: 0,
     });
+    const [ocrResults, setOcrResults] = useState<OcrResultType[]>(props.ocrResults);
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -71,12 +72,14 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 preserveAspectRatio="xMidYMid meet"
             >
                 {
-                    props.ocrResults.map((result, index) => (
-                        <polygon
-                            key={index}
-                            className="text-result-overlay-polygon"
-                            points={result.polygon.map(corner => `${corner.x},${corner.y}`).join(" ")}
-                        />
+                    props.ocrResults.map((result, resultIndex) => 
+                        result.polygons.map((polygon, polygonIndex) => (
+                            <polygon
+                                key={`${resultIndex}-${polygonIndex}`}
+                                className="text-result-overlay-polygon"
+                                points={polygon.map(corner => `${corner.x},${corner.y}`).join(" ")}
+                            />
+                        )
                     ))
                 }
             </svg>
@@ -87,11 +90,17 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         return (
             <form style={{marginTop: "5%", marginBottom: "5%"}}>
                 {
-                    props.ocrResults.map((result, index) => (
-                        <div key={index} style={{display: "grid", gridTemplateColumns: "20% 70%", columnGap: "10%", alignItems: "center"}}>
-                            <label style={{color: "white"}}>{result.textKey}</label>
-                            <input style={{color: "black", backgroundColor: "white", width: "100%", boxSizing: "border-box"}}type="text" value={result.textValue} />
-                        </div>
+                    ocrResults.map((result, resultIndex) => (
+                        <React.Fragment key={resultIndex}>
+                            {
+                                result.textValues.map((textValue, valueIndex) => (
+                                    <div key={valueIndex} style={{display: "grid", gridTemplateColumns: "20% 70%", columnGap: "10%", alignItems: "center"}}>
+                                        <label style={{color: "white"}}>{valueIndex === 0 ? result.textKey : ""}</label>
+                                        <input style={{color: "black", backgroundColor: "white", width: "100%", boxSizing: "border-box"}} type="text" value={textValue} />
+                                    </div>
+                                ))
+                            }
+                        </React.Fragment>
                     ))
                 }
             </form>
