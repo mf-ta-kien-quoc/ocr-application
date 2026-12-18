@@ -74,7 +74,7 @@ export async function readBusinessCardAsync(
         for (const key in fieldsKeyValue) {
 
             const result: OcrResultType = {
-                textKey: key,
+                textKey: fieldsKeyValue[key],
                 polygons: [],
                 textValues: [],
             };

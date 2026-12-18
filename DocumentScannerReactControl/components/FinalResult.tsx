@@ -70,12 +70,15 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 <div className="error-notice-text-area">
                     {errorMessage}
                 </div>
-                <button
-                    className="error-notice-button"
-                    onClick={e => setErrorMessage("")}
-                >
-                    Back
-                </button>
+                <div className="error-notice-button-container">
+                    <button
+                        className="error-notice-button"
+                        onClick={e => setErrorMessage("")}
+                    >
+                        Back
+                    </button>
+                </div>
+
             </div>
         )
     }
@@ -83,27 +86,31 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     const ChoosingDocumentTypeNotice: FunctionComponent = () => {
         if (!isChoosingDocumentType) return null
         return (
-            <div className="error-notice-overlay">
-                <div className="error-notice-text-area">
+            <div className="choose-doc-type-notice-overlay">
+                <div className="choose-doc-type-notice-text-area">
                     <div>Choose the type of document:</div>
-                    <select value={documentType} onChange={e => setDocumentType(e.target.value as DocumentType)}>
+                    <select
+                        value={documentType}
+                        onChange={e => setDocumentType(e.target.value as DocumentType)}
+                        className="choose-doc-type-notice-select"
+                    >
                         <option value="businessCard">Business Card</option>
-                        <option value="other">Other</option>
+                        {/* <option value="other">Other</option> */}
                     </select>
                 </div>
-                <div>
+                <div className="choose-doc-type-notice-button-container">
                     <button
-                        className="error-notice-button"
+                        className="choose-doc-type-notice-button"
                         onClick={e => setIsChoosingDocumentType(false)}
                     >
                         Back
                     </button>
                     <button
-                        className="error-notice-button"
+                        className="choose-doc-type-notice-button"
                         onClick={e => void readDocumentCanvasAsync()}
                     >
                         Continue
-                </button>
+                    </button>
                 </div>
             </div>
         )
@@ -173,6 +180,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     }
 
     const readDocumentCanvasAsync = async () => {
+        setIsChoosingDocumentType(false);
         setIsLoading(true);
 
         if (!canvasRef.current)
@@ -206,6 +214,20 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 default:
                     ocrResultsOrError = await readGeneralDocumentAsync(validBlob);
             }
+            // const ocrResultsOrError: { errorMsg?: string, ocrResults: OcrResultType[] } = {
+            //     ocrResults: [
+            //         {
+            //             polygons: [[
+            //                 { x: 50, y: 50 },
+            //                 { x: 50, y: 50 },
+            //                 { x: 50, y: 50 },
+            //                 { x: 50, y: 50 },
+            //             ]],
+            //             textValues: ["hello world\nhello world\nhello world"],
+            //             textKey: "test",
+            //         }
+            //     ]
+            // }
 
             if (ocrResultsOrError.errorMsg) {
                 setErrorMessage(ocrResultsOrError.errorMsg);
@@ -215,15 +237,15 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 console.log(ocrResults);
                 const rescaledOcrResults: OcrResultType[] = [];
                 for (const result of ocrResults) {
-                    
+
                     const rescaledPolygons: CoordType[][] = [];
-                    
+
                     for (const polygon of result.polygons) {
                         rescaledPolygons.push(polygon.map(coord => {
                             return { x: Math.round(coord.x / scale), y: Math.round(coord.y / scale) }
                         }));
                     }
-                   
+
                     rescaledOcrResults.push({
                         textKey: result.textKey,
                         polygons: rescaledPolygons,
@@ -253,7 +275,9 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
             <button
                 onClick={e => setIsChoosingDocumentType(true)}
                 className="final-result-button"
-                disabled={isLoading || !!errorMessage} // Don't allow OCR when error message is showing
+                disabled={isLoading || isChoosingDocumentType || !!errorMessage}
+            // Don't allow OCR when error message is showing, when loading or 
+            //  choosing document type
             >
                 Analyze
             </button>

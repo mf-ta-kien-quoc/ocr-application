@@ -99,12 +99,15 @@
     font-size: 5cqh; /* 5% container's height = 1/2 the button's height */
 }
 
-.image-cutter-button,
-.text-result-button {
+.image-cutter-button {
     width: 48%;
 }
 
 .final-result-button {
+    width: 31.5%;
+}
+
+.text-result-button {
     width: 31.5%;
 }
 
@@ -137,7 +140,8 @@
     opacity: 0.5;
 }
 
-.error-notice-overlay {
+.error-notice-overlay,
+.choose-doc-type-notice-overlay {
     position: absolute; 
     overflow-y: auto;
     background: rgb(0, 0, 0, 0.5);
@@ -149,7 +153,8 @@
     align-items: center; /* Align items along the cross axis (horizontal in this case) */
 }
 
-.error-notice-text-area {
+.error-notice-text-area,
+.choose-doc-type-notice-text-area {
     width: 50%;
     max-height: 50%;
     overflow-y: auto;
@@ -157,11 +162,57 @@
     color: black;
     padding: 10px;
     box-sizing: border-box;
+    font-size: 3cqh;
+}
+
+.error-notice-button-container,
+.choose-doc-type-notice-button-container {
+    height: 5%;
+    width: 50%;
+}
+
+.error-notice-button,
+.choose-doc-type-notice-button {
+    height: 100%;
+    font-size: 3cqh;
 }
 
 .error-notice-button {
-    height: 5%;
+    width: 100%;
+}
+
+.choose-doc-type-notice-button {
     width: 50%;
+}
+
+.choose-doc-type-notice-select {
+    font-size: 3cqh;
+    margin-top: 1cqh;
+    margin-bottom: 1cqh;
+}
+
+.text-result-form {
+    margin: 3%;
+}
+
+.text-result-row {
+    display: grid;
+    grid-template-columns: 20% 70%;
+    column-gap: 10%;
+    align-items: center;
+}
+
+.text-result-label {
+    color: white;
+    font-size: 5cqh;
+}
+
+.text-result-input {
+    color: black;
+    background-color: white;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 5cqh;
 }
 
 .version-info {

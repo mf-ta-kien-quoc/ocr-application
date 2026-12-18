@@ -28,6 +28,8 @@ export type OcrResultType = {
 
 export type DocumentType = "businessCard" | "other";
 
+export type OcrTextsOutputType = Record<string, string[]>
+
 export type ImageSrcType = ImageBitmap;
 
 // Async intervals

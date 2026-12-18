@@ -2,11 +2,14 @@ import { App, IAppProps } from "./App";
 import { IInputs, IOutputs } from "./generated/ManifestTypes";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
+import { OcrTextsOutputType } from "./components/utils";
 
 export class DocumentScannerReactControl implements ComponentFramework.ReactControl<IInputs, IOutputs> {
 	
 	private notifyOutputChanged: () => void;
 	private container: HTMLDivElement;
+
+	private ocrTexts: string;
 	
 
 	/**
@@ -39,7 +42,12 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	 * @returns ReactElement root react element for the control
 	 */
 	public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {
-		const props: IAppProps = {};
+		const props: IAppProps = {
+			onConfirmTexts: (textData: OcrTextsOutputType) => {
+				this.ocrTexts = JSON.stringify(textData);
+				this.notifyOutputChanged();
+			}
+		};
 		return React.createElement(
 			App, props
 		);
@@ -50,7 +58,9 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	 * @returns an object based on nomenclature defined in manifest, expecting object[s] for property marked as "bound" or "output"
 	 */
 	public getOutputs(): IOutputs {
-		return {};
+		return {
+			ocrTexts: this.ocrTexts,
+		};
 	}
 
 	/**

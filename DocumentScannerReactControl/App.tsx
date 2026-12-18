@@ -5,7 +5,7 @@ import { FinalResult } from "./components/FinalResult";
 import { TextResult } from "./components/TextResult";
 
 import { TestUpload } from "./components/TestUpload";
-import { ImageSrcType, OcrResultType } from "./components/utils";
+import { ImageSrcType, OcrResultType, OcrTextsOutputType } from "./components/utils";
 
 
 enum Screen {
@@ -16,6 +16,7 @@ enum Screen {
 }
 
 export interface IAppProps {
+    onConfirmTexts: (textData: OcrTextsOutputType) => void;
 }
 
 export interface IAppState {
@@ -123,6 +124,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                         cutImageSrc={this.state.cutImageSrc!}
                         ocrResults={this.state.ocrResults!}
                         onReturn={this.handleReturnToFinalResult}
+                        onContinue={this.props.onConfirmTexts}
                     />
                 )
         }
