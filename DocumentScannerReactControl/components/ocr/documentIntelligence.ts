@@ -4,24 +4,27 @@ import {
 } from "@azure/ai-form-recognizer";
 import { OcrResultType } from "../utils";
 
+// TBD: Unused for now
 export async function readGeneralDocumentAsync(
     document: FormRecognizerRequestBody
-): Promise<{ errorMsg?: string, ocrResults: OcrResultType[] }> {
-    const ocrResults: OcrResultType[] = [];
+): Promise<{ errorMsg?: string, ocrResultsList: OcrResultType[][] }> {
+    const ocrResultsList: OcrResultType[][] = [];
 
     const pollResultOrError = await getPollResultAsync("prebuilt-read", document);
 
     if (pollResultOrError.errorMsg) {
-        return { errorMsg: pollResultOrError.errorMsg, ocrResults: ocrResults }
+        return { errorMsg: pollResultOrError.errorMsg, ocrResultsList: ocrResultsList }
     }
 
     const pollResult = pollResultOrError.pollResult;
 
-    if (!pollResult) return { ocrResults: ocrResults };
-    if (!pollResult.pages) return { ocrResults: ocrResults };
+    if (!pollResult) return { ocrResultsList: ocrResultsList };
+    if (!pollResult.pages) return { ocrResultsList: ocrResultsList };
 
     for (const page of pollResult.pages) {
         if (!page.lines) continue;
+
+        const ocrResults: OcrResultType[] = [];
 
         const linesResult: OcrResultType = {
             textKey: "Lines",
@@ -36,27 +39,29 @@ export async function readGeneralDocumentAsync(
         }
 
         ocrResults.push(linesResult);
+        
+        ocrResultsList.push(ocrResults);
     }
 
-    return { ocrResults: ocrResults };
+    return { ocrResultsList: ocrResultsList };
 }
 
 export async function readBusinessCardAsync(
     document: FormRecognizerRequestBody
-): Promise<{ errorMsg?: string, ocrResults: OcrResultType[] }> {
-    const ocrResults: OcrResultType[] = [];
+): Promise<{ errorMsg?: string, ocrResultsList: OcrResultType[][] }> {
+    const ocrResultsList: OcrResultType[][] = [];
 
     const pollResultOrError = await getPollResultAsync("prebuilt-businessCard", document);
 
     if (pollResultOrError.errorMsg) {
-        return { errorMsg: pollResultOrError.errorMsg, ocrResults: ocrResults }
+        return { errorMsg: pollResultOrError.errorMsg, ocrResultsList: ocrResultsList }
     }
 
     const pollResult = pollResultOrError.pollResult;
     console.log(pollResult);
 
-    if (!pollResult) return { ocrResults: ocrResults };
-    if (!pollResult.documents) return { ocrResults: ocrResults };
+    if (!pollResult) return { ocrResultsList: ocrResultsList };
+    if (!pollResult.documents) return { ocrResultsList: ocrResultsList };
 
     const fieldsKeyValue: Record<string, string> = {
         ContactNames: "Contact Names",
@@ -70,6 +75,8 @@ export async function readBusinessCardAsync(
         Emails: "Emails"
     }
     for (const pollDocument of pollResult.documents) {
+        const ocrResults: OcrResultType[] = [];
+
         const fields = pollDocument.fields;
         for (const key in fieldsKeyValue) {
 
@@ -93,9 +100,80 @@ export async function readBusinessCardAsync(
 
             ocrResults.push(result);
         }
+
+        ocrResultsList.push(ocrResults);
     }
 
-    return { ocrResults: ocrResults };
+    return { ocrResultsList: ocrResultsList };
+}
+
+export async function readReceiptAsync(
+    document: FormRecognizerRequestBody
+): Promise<{ errorMsg?: string, ocrResultsList: OcrResultType[][] }> {
+    const ocrResultsList: OcrResultType[][] = [];
+
+    const pollResultOrError = await getPollResultAsync("prebuilt-receipt", document);
+
+    if (pollResultOrError.errorMsg) {
+        return { errorMsg: pollResultOrError.errorMsg, ocrResultsList: ocrResultsList }
+    }
+
+    const pollResult = pollResultOrError.pollResult;
+    console.log(pollResult);
+
+    if (!pollResult) return { ocrResultsList: ocrResultsList };
+    if (!pollResult.documents) return { ocrResultsList: ocrResultsList };
+
+    const fieldInfos = [
+        {
+            key: "MerchantName",
+            text: "Merchant Name",
+            type: "string",
+        },
+        {
+            key: "Total",
+            text: "Total Cost",
+            type: "number",
+        },
+        {
+            key: "TransactionDate",
+            text: "Transaction Date",
+            type: "Date",
+        }
+    ]
+    for (const pollDocument of pollResult.documents) {
+        const ocrResults: OcrResultType[] = [];
+
+        const fields = pollDocument.fields;
+        for (const info of fieldInfos) {
+
+            const result: OcrResultType = {
+                textKey: info.text,
+                polygons: [],
+                textValues: [],
+            };
+
+            if (fields[info.key]) {
+                
+                const fieldObj: any = fields[info.key]; // eslint-disable-line @typescript-eslint/no-explicit-any
+                const value: string = fieldObj.content ? String(fieldObj.content) : ""; // eslint-disable-line @typescript-eslint/no-explicit-any
+                        // TBD: Values passed to TextResult are still 
+                        //      all string for now (not number or Date)
+
+                result.polygons.push([...fieldObj.boundingRegions[0].polygon]);
+                result.textValues.push(value);
+
+            } else {
+                result.textValues.push("");
+            }
+
+            ocrResults.push(result);
+        }
+
+        ocrResultsList.push(ocrResults);
+    }
+
+    return { ocrResultsList: ocrResultsList };
 }
 
 async function getPollResultAsync(

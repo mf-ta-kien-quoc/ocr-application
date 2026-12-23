@@ -4,11 +4,12 @@ import * as scanner from "./opencv/scanner";
 import { ImageSrcType, setAsyncInterval, clearAsyncInterval } from "./utils";
 
 export type CameraProps = {
+	onReturn: () => void,
 	onTakeImage: (
 		imageSrc: ImageSrcType,
 		imageHeightWidth: { width: number, height: number },
 		corners: { x: number, y: number }[]
-	) => void;
+	) => void,
 };
 
 export const Camera: FunctionComponent<CameraProps> = (props) => {
@@ -29,7 +30,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 
 	const [startCameraError, setStartCameraError] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
-	
+
 	const isLoadingRef = useRef<boolean>(isLoading);
 	useEffect(() => {
 		isLoadingRef.current = isLoading;
@@ -100,12 +101,12 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		// const targetHeight = 480;
 		let resizeScale = 1;
 
-		const scanLoopId = setAsyncInterval(async () => { 
+		const scanLoopId = setAsyncInterval(async () => {
 			if (!cameraVideoRef.current)
 				return;
 
 			if (
-				canvas.width !== videoHeightWidth.width * resizeScale 
+				canvas.width !== videoHeightWidth.width * resizeScale
 				|| canvas.height !== videoHeightWidth.height * resizeScale
 			) {
 				if (!videoHeightWidth.width || !videoHeightWidth.height)
@@ -143,13 +144,13 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				x: corner.x / resizeScale,
 				y: corner.y / resizeScale
 			}));
-			
+
 			// TBD: There's a possibility that scanDocument returns an array full of null
 			//		Investigation ongoing
 			if (corners[0] && corners[0].x >= 0)
 				if (!isLoadingRef.current) // Can't use state directly here, since the state's value is a snapshot at the moment the function is created
 					setOverlayCorners(corners);
-				
+
 		}, interval);
 
 		scanLoopIdRef.current = scanLoopId;
@@ -237,19 +238,30 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		)
 	}
 
-	const CameraButton: FunctionComponent = () => {
+	const ReturnButton: FunctionComponent = () => {
 		return (
 			<button
-				className="camera-button"
+				className="camera-button-side"
+				style={{ position: "relative" }}
+				onClick={props.onReturn}
+				disabled={isLoading}
+			>
+				Back
+				<div className="version-info">
+					{`v0.13.7`}
+				</div>
+			</button>
+		);
+	}
+
+	const TakePhotoButton: FunctionComponent = () => {
+		return (
+			<button
+				className="camera-button-main"
 				onClick={() => void takePictureAndSendToNextScreenAsync()}
 				disabled={isLoading}
 			>
 				Take photo
-
-				<div className="version-info">
-					{`v0.13.5`}
-				</div>
-
 			</button>
 		);
 	}
@@ -276,8 +288,12 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 						: null
 				}
 			</div>
-			
-			<CameraButton />
+
+			<div className="camera-button-container">
+				<ReturnButton />
+				<TakePhotoButton />
+			</div>
+
 
 			{/* TBD Debug */}
 			{/* <div className="image-cutter-container">

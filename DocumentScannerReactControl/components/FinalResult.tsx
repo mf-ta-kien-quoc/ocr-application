@@ -11,8 +11,8 @@ export type FinalResultProp = {
     cutImageSrc?: ImageSrcType,
     onReturn: () => void,
     onFinishOcr: (
-        cutImageSrc: ImageSrcType,
-        ocrResults: OcrResultType[],
+        ocrResultsList: OcrResultType[][],
+        cutImageSrc?: ImageSrcType,
     ) => void,
 }
 
@@ -95,7 +95,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                         className="choose-doc-type-notice-select"
                     >
                         <option value="businessCard">Business Card</option>
-                        {/* <option value="other">Other</option> */}
+                        <option value="receipt">Receipt</option>
                     </select>
                 </div>
                 <div className="choose-doc-type-notice-button-container">
@@ -233,27 +233,37 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 setErrorMessage(ocrResultsOrError.errorMsg);
                 setIsLoading(false);
             } else {
-                const ocrResults = ocrResultsOrError.ocrResults;
-                console.log(ocrResults);
-                const rescaledOcrResults: OcrResultType[] = [];
-                for (const result of ocrResults) {
+                const ocrResultsList = ocrResultsOrError.ocrResultsList;
+                console.log(ocrResultsList);
+                const rescaledOcrResultsList: OcrResultType[][] = [];
+                for (const ocrResults of ocrResultsList) {
+                    
+                    const rescaledOcrResults: OcrResultType[] = [];
 
-                    const rescaledPolygons: CoordType[][] = [];
+                    for (const result of ocrResults) {
 
-                    for (const polygon of result.polygons) {
-                        rescaledPolygons.push(polygon.map(coord => {
-                            return { x: Math.round(coord.x / scale), y: Math.round(coord.y / scale) }
-                        }));
+                        const rescaledPolygons: CoordType[][] = [];
+
+                        for (const polygon of result.polygons) {
+                            rescaledPolygons.push(polygon.map(coord => {
+                                return { x: Math.round(coord.x / scale), y: Math.round(coord.y / scale) }
+                            }));
+                        }
+
+                        rescaledOcrResults.push({
+                            textKey: result.textKey,
+                            polygons: rescaledPolygons,
+                            textValues: [...result.textValues],
+                        });
+
                     }
 
-                    rescaledOcrResults.push({
-                        textKey: result.textKey,
-                        polygons: rescaledPolygons,
-                        textValues: [...result.textValues],
-                    });
+                    rescaledOcrResultsList.push(rescaledOcrResults);
 
                 }
-                props.onFinishOcr(bitmap, rescaledOcrResults);
+
+                props.onFinishOcr(rescaledOcrResultsList, bitmap);
+
             }
         }
     }

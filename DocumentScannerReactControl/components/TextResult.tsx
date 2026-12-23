@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
-import { ImageSrcType, OcrResultType, OcrTextsOutputType } from "./utils";
+import { ImageSrcType, OcrResultType, OcrTextsOutputItemType, OcrTextsOutputType } from "./utils";
 
 // Put the declration of ImageScreen outside of TextResult
 //  so that <canvas> is not unmounted when TextResult rerender
@@ -24,50 +24,40 @@ const ImageScreen: FunctionComponent<ImageScreenProps> = ({ TextOverlay, canvasR
 //  so that it is not remounted everytime a field is edited, thus loses focus
 type TextScreenProps = {
     ocrTextsOutput: OcrTextsOutputType,
-    updateOcrTextsOutput: (key: string, newValue: string) => void,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
 }
 const TextScreen: FunctionComponent<TextScreenProps> = (props) => {
     return (
         <div className="text-result-form">
             {
-                // props.ocrResults.map((result, resultIndex) => (
-                //     <React.Fragment key={resultIndex}>
-                //         {
-                //             result.textValues.map((textValue, valueIndex) => (
-                //                 <div key={valueIndex} className="text-result-row">
-                //                     <label className="text-result-label">
-                //                         {valueIndex === 0 ? result.textKey : ""}
-                //                     </label>
-                //                     <input 
-                //                         className="text-result-input" 
-                //                         type="text" 
-                //                         value={textValue} 
-                //                     />
-                //                 </div>
-                //             ))
-                //         }
-                //     </React.Fragment>
-                // ))
-                Object.keys(props.ocrTextsOutput).map((key, index) => (
-                    <div key={index} className="text-result-row">
-                        <label className="text-result-label">
-                            {key}
-                        </label>
-                        <textarea
-                            className="text-result-input auto-resize"
-                            value={props.ocrTextsOutput[key]}
-                            onChange={e => props.updateOcrTextsOutput(key, e.target.value)}
-                        />
-                    </div>
+                props.ocrTextsOutput.map((item, itemIndex) => (
+                    <>
+                        {
+                            Object.keys(item).map((key, keyIndex) => (
+                                <div key={`${itemIndex}-${keyIndex}`} className="text-result-row">
+                                    <label className="text-result-label">
+                                        {key}
+                                    </label>
+                                    <textarea
+                                        className="text-result-input auto-resize"
+                                        value={props.ocrTextsOutput[itemIndex][key]}
+                                        onChange={e => props.updateOcrTextsOutput(itemIndex, key, e.target.value)}
+                                    />
+                                </div>
+                            ))
+                        }
+                        <hr className="text-result-dividing-line" />
+                    </>
                 ))
+
             }
         </div>
     );
 }
 
 export type TextResultProp = {
-    cutImageSrc: ImageSrcType,
-    ocrResults: OcrResultType[],
+    cutImageSrc?: ImageSrcType,
+    ocrResultsList: OcrResultType[][],
     onReturn: () => void,
     onContinue: (textData: OcrTextsOutputType) => void,
 }
@@ -82,16 +72,20 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         width: 0,
         height: 0,
     });
-    const [ocrTextsOutput, setOcrTextsOutput] = useState<OcrTextsOutputType>({});
+    const [ocrTextsOutput, setOcrTextsOutput] = useState<OcrTextsOutputType>([]);
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
 
-        const output: OcrTextsOutputType = {};
+        const output: OcrTextsOutputType = [];
 
-        for (const result of props.ocrResults) {
-            output[result.textKey] = [result.textValues.join(";\n")];
+        for (const ocrResults of props.ocrResultsList) {
+            const outputItem: OcrTextsOutputItemType = {};
+            for (const result of ocrResults) {
+                outputItem[result.textKey] = [result.textValues.join(";\n")];
+            }
+            output.push(outputItem);
         }
 
         setOcrTextsOutput(output);
@@ -99,19 +93,22 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
     }, []);
 
     useEffect(() => {
-        
+
         if (isImageScreen) return;
 
         document.querySelectorAll("textarea.auto-resize").forEach(element => {
             const textArea: HTMLTextAreaElement = element as HTMLTextAreaElement;
             textArea.style.height = "auto";
-                // Allow textarea to shrink when content is deleted
+            // Allow textarea to shrink when content is deleted
             textArea.style.height = `${textArea.scrollHeight}px`;
         });
 
     }, [ocrTextsOutput, isImageScreen]);
 
     useEffect(() => {
+
+        if (!props.cutImageSrc)
+            return;
 
         if (!canvasRef.current)
             return;
@@ -143,7 +140,8 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 preserveAspectRatio="xMidYMid meet"
             >
                 {
-                    props.ocrResults.map((result, resultIndex) =>
+                    // TBD: Assuming no multi-page result for image for now
+                    props.ocrResultsList[0].map((result, resultIndex) =>
                         result.polygons.map((polygon, polygonIndex) => (
                             <polygon
                                 key={`${resultIndex}-${polygonIndex}`}
@@ -158,12 +156,13 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
     }
 
     function updateOcrTextsOutput(
+        index: number,
         key: string,
         newValue: string,
     ): void {
 
-        const newOutput = { ...ocrTextsOutput };
-        newOutput[key] = [newValue];
+        const newOutput = [...ocrTextsOutput];
+        newOutput[index][key] = [newValue];
         setOcrTextsOutput(newOutput);
 
     }
@@ -195,6 +194,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
             <button
                 onClick={() => setIsImageScreen(true)}
                 className="text-result-button"
+                disabled={!props.cutImageSrc}
             >
                 Image
             </button>

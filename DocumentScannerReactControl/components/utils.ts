@@ -26,9 +26,10 @@ export type OcrResultType = {
     textValues: string[],
 }
 
-export type DocumentType = "businessCard" | "other";
+export type DocumentType = "businessCard" | "receipt" | "other";
 
-export type OcrTextsOutputType = Record<string, string[]>
+export type OcrTextsOutputItemType = Record<string, string[]>;
+export type OcrTextsOutputType = Record<string, string[]>[];
 
 export type ImageSrcType = ImageBitmap;
 

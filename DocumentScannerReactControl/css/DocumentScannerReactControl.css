@@ -2,22 +2,37 @@
 
 .overall-container {
     width: 100%;
-    height: 100dvh;
-    /* height: 100%; */
+    /* height: 100dvh; */
+    height: 100%;
     display: flex;
     flex-direction: column;
 }
 
+.choose-upload-container,
 .camera-container, 
 .image-cutter-container,
 .final-result-container,
 .text-result-container {
     position: relative;
     width: 100%;
-    height: 90%;
-    /* height: 45%; */
     overflow: hidden;
     background: black;
+}
+
+.choose-upload-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.camera-container, 
+.image-cutter-container,
+.final-result-container,
+.text-result-container {
+    height: 90%;
+    /* height: 45%; */
 }
 
 .text-result-container {
@@ -78,13 +93,7 @@
     vector-effect: non-scaling-stroke;
 }
 
-.camera-button {
-    height: 10%;
-    margin-top: auto;
-    font-size: 5cqh; /* 5% container's height = 1/2 the button's height */
-    position: relative;
-}
-
+.camera-button-container,
 .image-cutter-button-container,
 .final-result-button-container,
 .text-result-button-container {
@@ -92,11 +101,28 @@
     margin-top: auto;
 }
 
+.choose-upload-button {
+    width: 75%;
+    font-size: 5cqh;
+    margin-top: 2%;
+    margin-bottom: 2%;
+}
+
+.camera-button-main,
+.camera-button-side,
 .image-cutter-button,
 .final-result-button,
 .text-result-button {
     height: 100%;
     font-size: 5cqh; /* 5% container's height = 1/2 the button's height */
+}
+
+.camera-button-main {
+    width: 73%;
+}
+
+.camera-button-side {
+    width: 23%;
 }
 
 .image-cutter-button {
@@ -213,6 +239,11 @@
     width: 100%;
     box-sizing: border-box;
     font-size: 5cqh;
+}
+
+.text-result-dividing-line {
+    margin-top: 2%;
+    margin-bottom: 2%;
 }
 
 .version-info {

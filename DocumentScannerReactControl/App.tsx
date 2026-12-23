@@ -1,14 +1,17 @@
 import * as React from "react";
+import { ChooseUpload } from "./components/ChooseUpload";
 import { Camera } from "./components/Camera";
 import { ImageCutter } from "./components/ImageCutter";
 import { FinalResult } from "./components/FinalResult";
 import { TextResult } from "./components/TextResult";
 
 import { TestUpload } from "./components/TestUpload";
+
 import { ImageSrcType, OcrResultType, OcrTextsOutputType } from "./components/utils";
 
 
 enum Screen {
+    ChooseUpload,
     Camera,
     ImageCutter,
     FinalResult,
@@ -21,16 +24,44 @@ export interface IAppProps {
 
 export interface IAppState {
     screen: Screen,
+    prevScreens: Screen[],
     imageSrc?: ImageSrcType,
     cutImageSrc?: ImageSrcType,
     imageHeightWidth?: { width: number, height: number },
     corners?: { x: number, y: number }[],
-    ocrResults?: OcrResultType[],
+    ocrResultsList?: OcrResultType[][],
 }
 
 export class App extends React.Component<IAppProps, IAppState> {
     state: IAppState = {
-        screen: Screen.Camera
+        screen: Screen.ChooseUpload,
+        prevScreens: [],
+    }
+
+    private getPrevSceensWhenContinue(): Screen[] {
+        const newPrevScreens = [...this.state.prevScreens];
+        newPrevScreens.push(this.state.screen);
+        return newPrevScreens;
+    }
+
+    private getPrevScreensWhenReturn(): Screen[] {
+        const newPrevScreens = [...this.state.prevScreens];
+        newPrevScreens.pop();
+        return newPrevScreens;
+    }
+
+    private handleContinueToCamera = () => {
+        this.setState({
+            screen: Screen.Camera,
+            prevScreens: this.getPrevSceensWhenContinue(),
+        });
+    }
+
+    private handleReturnToChooseUpload = () => {
+        this.setState({
+            screen: Screen.ChooseUpload,
+            prevScreens: this.getPrevScreensWhenReturn(),
+        });
     }
 
     private handleTakeImage = (
@@ -40,6 +71,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     ) => {
         this.setState({
             screen: Screen.ImageCutter,
+            prevScreens: this.getPrevSceensWhenContinue(),
             imageSrc: imageSrc,
             imageHeightWidth: imageHeightWidth,
             corners: corners,
@@ -49,6 +81,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     private handleReturnToCamera = () => {
         this.setState({
             screen: Screen.Camera,
+            prevScreens: this.getPrevScreensWhenReturn(),
         });
     }
 
@@ -57,6 +90,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     ) => {
         this.setState({
             screen: Screen.FinalResult,
+            prevScreens: this.getPrevSceensWhenContinue(),
             corners: corners,
         });
     }
@@ -64,32 +98,43 @@ export class App extends React.Component<IAppProps, IAppState> {
     private handleReturnToImageCutter = () => {
         this.setState({
             screen: Screen.ImageCutter,
+            prevScreens: this.getPrevScreensWhenReturn(),
             cutImageSrc: undefined,
         });
     }
 
     private handleToTextResult = (
-        cutImageSrc: ImageSrcType,
-        ocrResults: OcrResultType[],
+        ocrResultsList: OcrResultType[][],
+        cutImageSrc?: ImageSrcType,
     ) => {
         this.setState({
             screen: Screen.TextResult,
+            prevScreens: this.getPrevSceensWhenContinue(),
             cutImageSrc: cutImageSrc,
-            ocrResults: ocrResults,
+            ocrResultsList: ocrResultsList,
         });
     }
 
     private handleReturnToFinalResult = () => {
         this.setState({
             screen: Screen.FinalResult,
+            prevScreens: this.getPrevScreensWhenReturn(),
         });
     }
 
     public render(): React.ReactNode {
         switch (this.state.screen) {
+            case Screen.ChooseUpload:
+                return (
+                    <ChooseUpload 
+                        onContinueToTextResult={this.handleToTextResult}
+                        onContinueToCamera={this.handleContinueToCamera}
+                    />
+                );
             case Screen.Camera:
                 return (
                     <Camera 
+                        onReturn={this.handleReturnToChooseUpload}
                         onTakeImage={this.handleTakeImage}
                     />
 
@@ -121,8 +166,8 @@ export class App extends React.Component<IAppProps, IAppState> {
             case Screen.TextResult:
                 return (
                     <TextResult
-                        cutImageSrc={this.state.cutImageSrc!}
-                        ocrResults={this.state.ocrResults!}
+                        cutImageSrc={this.state.cutImageSrc}
+                        ocrResultsList={this.state.ocrResultsList!}
                         onReturn={this.handleReturnToFinalResult}
                         onContinue={this.props.onConfirmTexts}
                     />
