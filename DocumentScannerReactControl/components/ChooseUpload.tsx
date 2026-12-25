@@ -7,6 +7,7 @@ import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } fro
 export type ChooseUploadProps = {
     onContinueToCamera: () => void,
     onContinueToTextResult: (
+        documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
     ) => void,
 }
@@ -120,7 +121,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 const ocrResultsList = ocrResultsOrError.ocrResultsList;
                 console.log(ocrResultsList);
                 
-                props.onContinueToTextResult(ocrResultsList);
+                props.onContinueToTextResult(documentType, ocrResultsList);
                 setIsLoading(false);
             }
         }

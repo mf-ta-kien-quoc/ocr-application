@@ -20,8 +20,10 @@ export type ArrayMatType = {
     data: number[][],
 }
 
+export type OcrResultTypeType = "string" | "number" | "Date"
 export type OcrResultType = {
     textKey: string,
+    type: OcrResultTypeType,
     polygons: CoordType[][],
     textValues: string[],
 }
@@ -29,7 +31,10 @@ export type OcrResultType = {
 export type DocumentType = "businessCard" | "receipt" | "other";
 
 export type OcrTextsOutputItemType = Record<string, string[]>;
-export type OcrTextsOutputType = Record<string, string[]>[];
+export type OcrTextsOutputType = {
+    type: DocumentType,
+    list: OcrTextsOutputItemType[];
+}
 
 export type ImageSrcType = ImageBitmap;
 

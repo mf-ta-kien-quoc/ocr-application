@@ -2,7 +2,7 @@ import {
     DocumentAnalysisClient, AzureKeyCredential, FormRecognizerRequestBody,
     AnalyzeResult, AnalyzedDocument
 } from "@azure/ai-form-recognizer";
-import { OcrResultType } from "../utils";
+import { OcrResultType, OcrResultTypeType } from "../utils";
 
 // TBD: Unused for now
 export async function readGeneralDocumentAsync(
@@ -28,6 +28,7 @@ export async function readGeneralDocumentAsync(
 
         const linesResult: OcrResultType = {
             textKey: "Lines",
+            type: "string",
             polygons: [],
             textValues: [],
         };
@@ -39,7 +40,7 @@ export async function readGeneralDocumentAsync(
         }
 
         ocrResults.push(linesResult);
-        
+
         ocrResultsList.push(ocrResults);
     }
 
@@ -49,6 +50,54 @@ export async function readGeneralDocumentAsync(
 export async function readBusinessCardAsync(
     document: FormRecognizerRequestBody
 ): Promise<{ errorMsg?: string, ocrResultsList: OcrResultType[][] }> {
+
+    // return {
+    //     ocrResultsList: [[
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Contact Names",
+    //             textValues: ["John Doe"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Company Names",
+    //             textValues: ["Dummy Company"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Job Titles",
+    //             textValues: ["Employee"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Departments",
+    //             textValues: ["Group A"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Addresses",
+    //             textValues: ["00, Dummy Street"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Phone Numbers",
+    //             textValues: ["+0123456789", "+0357912468"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Emails",
+    //             textValues: ["john.doe@email.tmp"],
+    //         },
+    //     ]]
+    // }
+
     const ocrResultsList: OcrResultType[][] = [];
 
     const pollResultOrError = await getPollResultAsync("prebuilt-businessCard", document);
@@ -69,9 +118,9 @@ export async function readBusinessCardAsync(
         JobTitles: "Job Titles",
         Departments: "Departments",
         Addresses: "Addresses",
-        WorkPhones: "Work Phones",
-        MobilePhones: "Mobile Phones",
-        OtherPhones: "Other Phones",
+        WorkPhones: "Phone Numbers",
+        MobilePhones: "Phone Numbers",
+        OtherPhones: "Phone Numbers",
         Emails: "Emails"
     }
     for (const pollDocument of pollResult.documents) {
@@ -80,11 +129,23 @@ export async function readBusinessCardAsync(
         const fields = pollDocument.fields;
         for (const key in fieldsKeyValue) {
 
-            const result: OcrResultType = {
-                textKey: fieldsKeyValue[key],
-                polygons: [],
-                textValues: [],
-            };
+            // Fields with the same display name are lumped together
+            // Example: WorkPhones, MobilePhones and OtherPhones are all "Phone Numbers"
+            let result: OcrResultType | null = null;
+            for (const prevResult of ocrResults) {
+                if (prevResult.textKey === fieldsKeyValue[key]) {
+                    result = prevResult;
+                    break;
+                }
+            }
+            if (!result) {
+                result = {
+                    textKey: fieldsKeyValue[key],
+                    type: "string",
+                    polygons: [],
+                    textValues: [],
+                };
+            }
 
             if (fields[key]) {
                 const fieldObj: any = fields[key]; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -110,6 +171,30 @@ export async function readBusinessCardAsync(
 export async function readReceiptAsync(
     document: FormRecognizerRequestBody
 ): Promise<{ errorMsg?: string, ocrResultsList: OcrResultType[][] }> {
+
+    // return {
+    //     ocrResultsList: [[
+    //         {
+    //             polygons: [],
+    //             type: "string",
+    //             textKey: "Company Name",
+    //             textValues: ["Dummy Company"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "Date",
+    //             textKey: "Transaction Date",
+    //             textValues: ["2025-12-24"],
+    //         },
+    //         {
+    //             polygons: [],
+    //             type: "number",
+    //             textKey: "Total Cost",
+    //             textValues: ["20000"],
+    //         },
+    //     ]]
+    // }
+
     const ocrResultsList: OcrResultType[][] = [];
 
     const pollResultOrError = await getPollResultAsync("prebuilt-receipt", document);
@@ -124,23 +209,27 @@ export async function readReceiptAsync(
     if (!pollResult) return { ocrResultsList: ocrResultsList };
     if (!pollResult.documents) return { ocrResultsList: ocrResultsList };
 
-    const fieldInfos = [
-        {
-            key: "MerchantName",
-            text: "Merchant Name",
-            type: "string",
-        },
-        {
-            key: "Total",
-            text: "Total Cost",
-            type: "number",
-        },
-        {
-            key: "TransactionDate",
-            text: "Transaction Date",
-            type: "Date",
-        }
-    ]
+    const fieldInfos: {
+        key: string,
+        text: string,
+        type: OcrResultTypeType
+    }[] = [
+            {
+                key: "MerchantName",
+                text: "Company Name",
+                type: "string",
+            },
+            {
+                key: "Total",
+                text: "Total Cost",
+                type: "number",
+            },
+            {
+                key: "TransactionDate",
+                text: "Transaction Date",
+                type: "Date",
+            }
+        ]
     for (const pollDocument of pollResult.documents) {
         const ocrResults: OcrResultType[] = [];
 
@@ -149,16 +238,15 @@ export async function readReceiptAsync(
 
             const result: OcrResultType = {
                 textKey: info.text,
+                type: info.type,
                 polygons: [],
                 textValues: [],
             };
 
             if (fields[info.key]) {
-                
+
                 const fieldObj: any = fields[info.key]; // eslint-disable-line @typescript-eslint/no-explicit-any
                 const value: string = fieldObj.content ? String(fieldObj.content) : ""; // eslint-disable-line @typescript-eslint/no-explicit-any
-                        // TBD: Values passed to TextResult are still 
-                        //      all string for now (not number or Date)
 
                 result.polygons.push([...fieldObj.boundingRegions[0].polygon]);
                 result.textValues.push(value);

@@ -7,7 +7,7 @@ import { TextResult } from "./components/TextResult";
 
 import { TestUpload } from "./components/TestUpload";
 
-import { ImageSrcType, OcrResultType, OcrTextsOutputType } from "./components/utils";
+import { DocumentType, ImageSrcType, OcrResultType, OcrTextsOutputType } from "./components/utils";
 
 
 enum Screen {
@@ -30,6 +30,7 @@ export interface IAppState {
     imageHeightWidth?: { width: number, height: number },
     corners?: { x: number, y: number }[],
     ocrResultsList?: OcrResultType[][],
+    documentType?: DocumentType,
 }
 
 export class App extends React.Component<IAppProps, IAppState> {
@@ -104,6 +105,7 @@ export class App extends React.Component<IAppProps, IAppState> {
     }
 
     private handleToTextResult = (
+        documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
         cutImageSrc?: ImageSrcType,
     ) => {
@@ -112,6 +114,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             prevScreens: this.getPrevSceensWhenContinue(),
             cutImageSrc: cutImageSrc,
             ocrResultsList: ocrResultsList,
+            documentType: documentType,
         });
     }
 
@@ -168,6 +171,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                     <TextResult
                         cutImageSrc={this.state.cutImageSrc}
                         ocrResultsList={this.state.ocrResultsList!}
+                        documentType={this.state.documentType!}
                         onReturn={this.handleReturnToFinalResult}
                         onContinue={this.props.onConfirmTexts}
                     />

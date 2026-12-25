@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
-import { ImageSrcType, OcrResultType, OcrTextsOutputItemType, OcrTextsOutputType } from "./utils";
+import { DocumentType, ImageSrcType, OcrResultType, OcrResultTypeType, OcrTextsOutputItemType, OcrTextsOutputType } from "./utils";
 
 // Put the declration of ImageScreen outside of TextResult
 //  so that <canvas> is not unmounted when TextResult rerender
@@ -24,30 +24,33 @@ const ImageScreen: FunctionComponent<ImageScreenProps> = ({ TextOverlay, canvasR
 //  so that it is not remounted everytime a field is edited, thus loses focus
 type TextScreenProps = {
     ocrTextsOutput: OcrTextsOutputType,
+    valueTypes: Record<string, OcrResultTypeType>,
     updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
 }
 const TextScreen: FunctionComponent<TextScreenProps> = (props) => {
     return (
         <div className="text-result-form">
             {
-                props.ocrTextsOutput.map((item, itemIndex) => (
-                    <>
+                props.ocrTextsOutput.list.map((item, itemIndex) => (
+                    <React.Fragment key={itemIndex}>
                         {
                             Object.keys(item).map((key, keyIndex) => (
-                                <div key={`${itemIndex}-${keyIndex}`} className="text-result-row">
+                                <div key={keyIndex} className="text-result-row">
                                     <label className="text-result-label">
                                         {key}
                                     </label>
-                                    <textarea
-                                        className="text-result-input auto-resize"
-                                        value={props.ocrTextsOutput[itemIndex][key]}
-                                        onChange={e => props.updateOcrTextsOutput(itemIndex, key, e.target.value)}
+                                    <Input 
+                                        type={props.valueTypes[key]}
+                                        ocrTextsOutput={props.ocrTextsOutput}
+                                        itemIndex={itemIndex}
+                                        keyName={key}
+                                        updateOcrTextsOutput={props.updateOcrTextsOutput}
                                     />
                                 </div>
                             ))
                         }
                         <hr className="text-result-dividing-line" />
-                    </>
+                    </React.Fragment>
                 ))
 
             }
@@ -55,9 +58,104 @@ const TextScreen: FunctionComponent<TextScreenProps> = (props) => {
     );
 }
 
+type InputProps = {
+    type: OcrResultTypeType,
+    ocrTextsOutput: OcrTextsOutputType,
+    itemIndex: number,
+    keyName: string,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
+}
+const Input: FunctionComponent<InputProps> = (props) => {
+    switch (props.type) {
+        case "string":
+            return (
+                <TextInput
+                    ocrTextsOutput={props.ocrTextsOutput}
+                    itemIndex={props.itemIndex}
+                    keyName={props.keyName}
+                    updateOcrTextsOutput={props.updateOcrTextsOutput}
+                />
+            )
+        case "number":
+            return (
+                <NumberInput
+                    ocrTextsOutput={props.ocrTextsOutput}
+                    itemIndex={props.itemIndex}
+                    keyName={props.keyName}
+                    updateOcrTextsOutput={props.updateOcrTextsOutput}
+                />
+            )
+        case "Date":
+            return (
+                <DateInput
+                    ocrTextsOutput={props.ocrTextsOutput}
+                    itemIndex={props.itemIndex}
+                    keyName={props.keyName}
+                    updateOcrTextsOutput={props.updateOcrTextsOutput}
+                />
+            )
+        default:
+            return null;
+
+    }
+}
+
+type TextInputProps = {
+    ocrTextsOutput: OcrTextsOutputType,
+    itemIndex: number,
+    keyName: string,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
+}
+const TextInput: FunctionComponent<TextInputProps> = (props) => {
+    return (
+        <textarea
+            className="text-result-input auto-resize"
+            value={props.ocrTextsOutput.list[props.itemIndex][props.keyName]}
+            onChange={e => props.updateOcrTextsOutput(props.itemIndex, props.keyName, e.target.value)}
+        />
+    )
+}
+
+type NumberInputProps = {
+    ocrTextsOutput: OcrTextsOutputType,
+    itemIndex: number,
+    keyName: string,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
+}
+const NumberInput: FunctionComponent<NumberInputProps> = (props) => {
+    return (
+        <input
+            className="text-result-input"
+            type="number"
+            value={props.ocrTextsOutput.list[props.itemIndex][props.keyName]}
+            onChange={e => props.updateOcrTextsOutput(props.itemIndex, props.keyName, e.target.value)}
+        />
+    )
+}
+
+// TBD: Normalize string Date value first? (So that it becomes one format even when 
+//  the value is not changed in edit screen?)
+type DateInputProps = {
+    ocrTextsOutput: OcrTextsOutputType,
+    itemIndex: number,
+    keyName: string,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
+}
+const DateInput: FunctionComponent<DateInputProps> = (props) => {
+    return (
+        <input
+            className="text-result-input"
+            type="date"
+            value={props.ocrTextsOutput.list[props.itemIndex][props.keyName]}
+            onChange={e => props.updateOcrTextsOutput(props.itemIndex, props.keyName, e.target.value)}
+        />
+    )
+}
+
 export type TextResultProp = {
     cutImageSrc?: ImageSrcType,
     ocrResultsList: OcrResultType[][],
+    documentType: DocumentType,
     onReturn: () => void,
     onContinue: (textData: OcrTextsOutputType) => void,
 }
@@ -72,20 +170,26 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         width: 0,
         height: 0,
     });
-    const [ocrTextsOutput, setOcrTextsOutput] = useState<OcrTextsOutputType>([]);
+    const [ocrTextsOutput, setOcrTextsOutput] = useState<OcrTextsOutputType>({
+        type: "other",
+        list: [],
+    });
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
 
-        const output: OcrTextsOutputType = [];
+        const output: OcrTextsOutputType = {
+            type: props.documentType,
+            list: []
+        };
 
         for (const ocrResults of props.ocrResultsList) {
             const outputItem: OcrTextsOutputItemType = {};
             for (const result of ocrResults) {
                 outputItem[result.textKey] = [result.textValues.join(";\n")];
             }
-            output.push(outputItem);
+            output.list.push(outputItem);
         }
 
         setOcrTextsOutput(output);
@@ -161,9 +265,12 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         newValue: string,
     ): void {
 
-        const newOutput = [...ocrTextsOutput];
-        newOutput[index][key] = [newValue];
-        setOcrTextsOutput(newOutput);
+        const newOutputList = [...ocrTextsOutput.list];
+        newOutputList[index][key] = [newValue];
+        setOcrTextsOutput({
+            type: ocrTextsOutput.type,
+            list: newOutputList
+        });
 
     }
 
@@ -212,6 +319,18 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         )
     }
 
+    function getValueTypes(): Record<string, OcrResultTypeType> {
+
+        const valueTypes: Record<string, OcrResultTypeType> = {};
+
+        for (const result of props.ocrResultsList[0]) {
+            valueTypes[result.textKey] = result.type;
+        }
+
+        return valueTypes;
+
+    }
+
     return (
         <div className="overall-container">
             <div className="text-result-container">
@@ -223,6 +342,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                         />
                         : <TextScreen
                             ocrTextsOutput={ocrTextsOutput}
+                            valueTypes={getValueTypes()}
                             updateOcrTextsOutput={updateOcrTextsOutput}
                         />
                 }

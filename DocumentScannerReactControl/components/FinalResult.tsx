@@ -2,7 +2,7 @@ import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import * as utils from "./opencv/finalResultUtils";
 import { CoordType, DocumentType, ImageSrcType, OcrResultType } from "./utils";
-import { readGeneralDocumentAsync, readBusinessCardAsync } from "./ocr/documentIntelligence";
+import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } from "./ocr/documentIntelligence";
 import { getRotatedClockwiseImageBlobAsync } from "./opencv/finalResultUtils";
 
 export type FinalResultProp = {
@@ -11,6 +11,7 @@ export type FinalResultProp = {
     cutImageSrc?: ImageSrcType,
     onReturn: () => void,
     onFinishOcr: (
+        documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
         cutImageSrc?: ImageSrcType,
     ) => void,
@@ -211,23 +212,12 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 case "businessCard":
                     ocrResultsOrError = await readBusinessCardAsync(validBlob);
                     break;
+                case "receipt":
+                    ocrResultsOrError = await readReceiptAsync(validBlob);
+                    break;
                 default:
                     ocrResultsOrError = await readGeneralDocumentAsync(validBlob);
             }
-            // const ocrResultsOrError: { errorMsg?: string, ocrResults: OcrResultType[] } = {
-            //     ocrResults: [
-            //         {
-            //             polygons: [[
-            //                 { x: 50, y: 50 },
-            //                 { x: 50, y: 50 },
-            //                 { x: 50, y: 50 },
-            //                 { x: 50, y: 50 },
-            //             ]],
-            //             textValues: ["hello world\nhello world\nhello world"],
-            //             textKey: "test",
-            //         }
-            //     ]
-            // }
 
             if (ocrResultsOrError.errorMsg) {
                 setErrorMessage(ocrResultsOrError.errorMsg);
@@ -252,6 +242,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
                         rescaledOcrResults.push({
                             textKey: result.textKey,
+                            type: result.type,
                             polygons: rescaledPolygons,
                             textValues: [...result.textValues],
                         });
@@ -262,7 +253,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
 
                 }
 
-                props.onFinishOcr(rescaledOcrResultsList, bitmap);
+                props.onFinishOcr(documentType, rescaledOcrResultsList, bitmap);
 
             }
         }
