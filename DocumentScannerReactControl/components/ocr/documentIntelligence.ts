@@ -4,6 +4,17 @@ import {
 } from "@azure/ai-form-recognizer";
 import { OcrResultType, OcrResultTypeType } from "../utils";
 
+let docIntApiKey = "";
+let docIntApiEndpoint = "";
+
+export function setApiSettings(
+    docIntKey: string, 
+    docIntEndpoint: string
+): void {
+    docIntApiKey = docIntKey.trim();
+    docIntApiEndpoint = docIntEndpoint.trim();
+}
+
 // TBD: Unused for now
 export async function readGeneralDocumentAsync(
     document: FormRecognizerRequestBody
@@ -275,6 +286,10 @@ async function getPollResultAsync(
     document: FormRecognizerRequestBody
 ): Promise<{ errorMsg?: string, pollResult?: AnalyzeResult<AnalyzedDocument> }> {
 
+    if (!docIntApiKey || !docIntApiEndpoint) {
+        return { errorMsg: "OCRのAPIキーまたはエンドポイントが設定されていません。" };
+    }
+
     try {
 
         const client = getClient();
@@ -298,15 +313,9 @@ async function getPollResultAsync(
 }
 
 function getClient(): DocumentAnalysisClient {
-    // const key = process.env.DI_KEY ?? "";
-    // const endpoint = process.env.DI_ENDPOINT ?? "";
 
-    // TBD: Using hardcoded key and endpoint for now
-    const key = "<Document Intelligence API Key>";
-    const endpoint = "<Document Intelligence API Endpoint>";
-
-    const credential = new AzureKeyCredential(key);
-    const client = new DocumentAnalysisClient(endpoint, credential);
+    const credential = new AzureKeyCredential(docIntApiKey);
+    const client = new DocumentAnalysisClient(docIntApiEndpoint, credential);
 
     return client;
 }

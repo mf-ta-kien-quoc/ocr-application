@@ -3,6 +3,7 @@ import { IInputs, IOutputs } from "./generated/ManifestTypes";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { OcrTextsOutputType } from "./components/utils";
+import { setApiSettings } from "./components/ocr/documentIntelligence";
 
 export class DocumentScannerReactControl implements ComponentFramework.ReactControl<IInputs, IOutputs> {
 	
@@ -42,6 +43,9 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	 * @returns ReactElement root react element for the control
 	 */
 	public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {
+		
+		setApiSettings(context.parameters.docIntApiKey.raw ?? "", context.parameters.docIntApiEndpoint.raw ?? "");
+		
 		const props: IAppProps = {
 			onConfirmTexts: (textData: OcrTextsOutputType) => {
 				this.ocrTexts = JSON.stringify(textData);
@@ -51,6 +55,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 		return React.createElement(
 			App, props
 		);
+
 	}
 
 	/**
