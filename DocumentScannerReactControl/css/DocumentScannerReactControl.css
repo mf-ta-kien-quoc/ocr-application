@@ -2,8 +2,8 @@
 
 .overall-container {
     width: 100%;
-    /* height: 100dvh; */
-    height: 100%;
+    height: 100dvh;
+    /* height: 100%; */
     display: flex;
     flex-direction: column;
 }
@@ -208,7 +208,7 @@
 }
 
 .choose-doc-type-notice-button {
-    width: 50%;
+    width: 45%;
 }
 
 .choose-doc-type-notice-select {
@@ -244,6 +244,10 @@
 .text-result-dividing-line {
     margin-top: 2%;
     margin-bottom: 2%;
+}
+
+.version-info-container {
+    position: relative;
 }
 
 .version-info {

@@ -5,6 +5,8 @@ import { CoordType, DocumentType, ImageSrcType, OcrResultType } from "./utils";
 import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } from "./ocr/documentIntelligence";
 import { getRotatedClockwiseImageBlobAsync } from "./opencv/finalResultUtils";
 
+const imageSizeLimit = 4 * 1024 * 1024; // Upload limit to Document Intelligence; 4 MB for Free tier
+
 export type FinalResultProp = {
     imageSrc: ImageSrcType,
     corners: { x: number, y: number }[],
@@ -27,8 +29,6 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     const rotateAngleRef = useRef<number>(0);
-
-    const imageSizeLimit = 4 * 1024 * 1024; // Upload limit to Document Intelligence; 4 MB for Free tier
 
     useEffect(() => {
 
@@ -76,7 +76,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                         className="error-notice-button"
                         onClick={e => setErrorMessage("")}
                     >
-                        Back
+                        戻る
                     </button>
                 </div>
 
@@ -89,14 +89,14 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
         return (
             <div className="choose-doc-type-notice-overlay">
                 <div className="choose-doc-type-notice-text-area">
-                    <div>Choose the type of document:</div>
+                    <div>書類の種類を選んでください:</div>
                     <select
                         value={documentType}
                         onChange={e => setDocumentType(e.target.value as DocumentType)}
                         className="choose-doc-type-notice-select"
                     >
-                        <option value="businessCard">Business Card</option>
-                        <option value="receipt">Receipt</option>
+                        <option value="businessCard">名刺</option>
+                        <option value="receipt">会計帳票</option>
                     </select>
                 </div>
                 <div className="choose-doc-type-notice-button-container">
@@ -104,25 +104,23 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                         className="choose-doc-type-notice-button"
                         onClick={e => setIsChoosingDocumentType(false)}
                     >
-                        Back
+                        戻る
                     </button>
                     <button
                         className="choose-doc-type-notice-button"
                         onClick={e => void readDocumentCanvasAsync()}
                     >
-                        Continue
+                        次へ
                     </button>
                 </div>
             </div>
         )
     }
 
-    // TBD: This component is similar to Camera's Loading
-    //      => Could be combined into one?
     const Loading: FunctionComponent = () => {
         return (
             <div className="final-result-loading">
-                Loading...
+                読み込み中...
             </div>
         )
     }
@@ -134,7 +132,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 className="final-result-button"
                 disabled={isLoading}
             >
-                Return
+                戻る
             </button>
         )
     }
@@ -175,7 +173,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 className="final-result-button"
                 disabled={isLoading}
             >
-                Rotate
+                右に回転
             </button>
         )
     }
@@ -224,7 +222,6 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                 setIsLoading(false);
             } else {
                 const ocrResultsList = ocrResultsOrError.ocrResultsList;
-                console.log(ocrResultsList);
                 const rescaledOcrResultsList: OcrResultType[][] = [];
                 for (const ocrResults of ocrResultsList) {
                     
@@ -280,7 +277,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
             // Don't allow OCR when error message is showing, when loading or 
             //  choosing document type
             >
-                Analyze
+                読み取る
             </button>
         )
     }

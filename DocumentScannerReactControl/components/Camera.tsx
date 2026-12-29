@@ -233,7 +233,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 	const Loading: FunctionComponent = () => {
 		return (
 			<div className="camera-loading">
-				Loading...
+				処理中...
 			</div>
 		)
 	}
@@ -242,14 +242,10 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 		return (
 			<button
 				className="camera-button-side"
-				style={{ position: "relative" }}
 				onClick={props.onReturn}
 				disabled={isLoading}
 			>
-				Back
-				<div className="version-info">
-					{`v0.14.0`}
-				</div>
+				戻る
 			</button>
 		);
 	}
@@ -261,7 +257,7 @@ export const Camera: FunctionComponent<CameraProps> = (props) => {
 				onClick={() => void takePictureAndSendToNextScreenAsync()}
 				disabled={isLoading}
 			>
-				Take photo
+				撮影
 			</button>
 		);
 	}

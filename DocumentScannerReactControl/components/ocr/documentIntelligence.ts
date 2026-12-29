@@ -145,6 +145,8 @@ export async function readBusinessCardAsync(
                     polygons: [],
                     textValues: [],
                 };
+
+                ocrResults.push(result);
             }
 
             if (fields[key]) {
@@ -158,8 +160,6 @@ export async function readBusinessCardAsync(
             } else {
                 result.textValues.push("");
             }
-
-            ocrResults.push(result);
         }
 
         ocrResultsList.push(ocrResults);
@@ -246,7 +246,13 @@ export async function readReceiptAsync(
             if (fields[info.key]) {
 
                 const fieldObj: any = fields[info.key]; // eslint-disable-line @typescript-eslint/no-explicit-any
-                const value: string = fieldObj.content ? String(fieldObj.content) : ""; // eslint-disable-line @typescript-eslint/no-explicit-any
+                
+                let value: string;
+                if (info.type === "Date") {
+                    value = fieldObj.value ? (new Date(fieldObj.value)).toISOString().split('T')[0] : fieldObj.content
+                } else {
+                    value = fieldObj.value ? String(fieldObj.value) : fieldObj.content
+                }
 
                 result.polygons.push([...fieldObj.boundingRegions[0].polygon]);
                 result.textValues.push(value);
@@ -280,13 +286,13 @@ async function getPollResultAsync(
 
     } catch (error) {
         console.error("Document Intelligence API Error:", error);
-        if (error instanceof Error) {
-            if (error.stack) return { errorMsg: `"Document Intelligence API Error: ${error.stack}` }
-            else return { errorMsg: `"Document Intelligence API Error: ${error.message}` }
-        } else {
-            return { errorMsg: "Document Intelligence API Error: Something happened!" }
-        }
-
+        // if (error instanceof Error) {
+        //     if (error.stack) return { errorMsg: `"Document Intelligence API Error: ${error.stack}` }
+        //     else return { errorMsg: `"Document Intelligence API Error: ${error.message}` }
+        // } else {
+        //     return { errorMsg: "Document Intelligence API Error: Something happened!" }
+        // }
+        return { errorMsg: "書類の読み取り中に問題が発生しました。" }
     }
 
 }

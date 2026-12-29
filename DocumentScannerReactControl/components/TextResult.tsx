@@ -37,7 +37,7 @@ const TextScreen: FunctionComponent<TextScreenProps> = (props) => {
                             Object.keys(item).map((key, keyIndex) => (
                                 <div key={keyIndex} className="text-result-row">
                                     <label className="text-result-label">
-                                        {key}
+                                        {translatedFields[key]}
                                     </label>
                                     <Input 
                                         type={props.valueTypes[key]}
@@ -150,6 +150,22 @@ const DateInput: FunctionComponent<DateInputProps> = (props) => {
             onChange={e => props.updateOcrTextsOutput(props.itemIndex, props.keyName, e.target.value)}
         />
     )
+}
+
+const translatedFields: Record<string, string> = {
+    // Business Card
+    "Contact Names": "氏名",
+    "Company Names": "会社名",
+    "Job Titles": "役職",
+    "Departments": "部署",
+    "Addresses": "住所",
+    "Phone Numbers": "電話",
+    "Emails": "メール",
+
+    // Receipt
+    "Company Name": "会社名",
+    "Total Cost": "金額",
+    "Transaction Date": "日付",
 }
 
 export type TextResultProp = {
@@ -280,7 +296,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 onClick={e => props.onReturn()}
                 className="text-result-button"
             >
-                Return
+                戻る
             </button>
         )
     }
@@ -291,7 +307,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 onClick={() => setIsImageScreen(false)}
                 className="text-result-button"
             >
-                Text
+                テキスト
             </button>
         )
     }
@@ -303,7 +319,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 className="text-result-button"
                 disabled={!props.cutImageSrc}
             >
-                Image
+                画像
             </button>
         )
     }
@@ -314,7 +330,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 onClick={e => props.onContinue(ocrTextsOutput)}
                 className="text-result-button"
             >
-                Continue
+                保存
             </button>
         )
     }

@@ -4,6 +4,10 @@ import { OcrResultType, DocumentType } from "./utils";
 import { PDFDocument } from "pdf-lib";
 import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } from "./ocr/documentIntelligence";
 
+const pdfSizeLimitMb = 4;
+const pdfSizeLimit = pdfSizeLimitMb * 1024 * 1024;
+const pdfPageLimit = 2;
+
 export type ChooseUploadProps = {
     onContinueToCamera: () => void,
     onContinueToTextResult: (
@@ -21,12 +25,10 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
 
     const pdfUploadRef = useRef<HTMLInputElement>(null);
 
-    // TBD: This component is similar to Camera's Loading
-    //      => Could be combined into one?
     const Loading: FunctionComponent = () => {
         return (
             <div className="final-result-loading">
-                Loading...
+                読み込み中...
             </div>
         )
     }
@@ -45,7 +47,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                         className="error-notice-button"
                         onClick={e => setErrorMessage("")}
                     >
-                        Back
+                        戻る
                     </button>
                 </div>
 
@@ -60,14 +62,14 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
         return (
             <div className="choose-doc-type-notice-overlay">
                 <div className="choose-doc-type-notice-text-area">
-                    <div>Choose the type of document:</div>
+                    <div>書類の種類を選んでください:</div>
                     <select
                         value={documentType}
                         onChange={e => setDocumentType(e.target.value as DocumentType)}
                         className="choose-doc-type-notice-select"
                     >
-                        <option value="businessCard">Business Card</option>
-                        <option value="receipt">Receipt</option>
+                        <option value="businessCard">名刺</option>
+                        <option value="receipt">会計帳票</option>
                     </select>
                 </div>
                 <div className="choose-doc-type-notice-button-container">
@@ -75,13 +77,13 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                         className="choose-doc-type-notice-button"
                         onClick={e => setIsChoosingDocumentType(false)}
                     >
-                        Back
+                        戻る
                     </button>
                     <button
                         className="choose-doc-type-notice-button"
                         onClick={e => pdfUploadRef.current?.click()}
                     >
-                        Continue
+                        次へ
                     </button>
                 </div>
             </div>
@@ -95,9 +97,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
         setIsChoosingDocumentType(false);
         setIsLoading(true);
 
-        const sizeLimit = 4 * 1024 * 1024; // 4 MB
-        const pageLimit = 2;
-        const isValidPdf = await checkValidPdf(file, sizeLimit, pageLimit);
+        const isValidPdf = await checkValidPdf(file, pdfSizeLimit, pdfPageLimit);
 
         const arrayBuffer = await file.arrayBuffer();
 
@@ -119,8 +119,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 setIsLoading(false);
             } else {
                 const ocrResultsList = ocrResultsOrError.ocrResultsList;
-                console.log(ocrResultsList);
-                
+
                 props.onContinueToTextResult(documentType, ocrResultsList);
                 setIsLoading(false);
             }
@@ -130,7 +129,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
     async function checkValidPdf(file: File, sizeLimit: number, pageLimit: number): Promise<boolean> {
         if (file.size > sizeLimit) {
             setIsLoading(false);
-            setErrorMessage("File size is bigger than upload limit");
+            setErrorMessage(`ファイルサイズは${pdfSizeLimitMb}MB以下にしてください`);
             return false;
         }
 
@@ -141,14 +140,14 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
             pdf = await PDFDocument.load(arrayBuffer);
         } catch (error) {
             setIsLoading(false);
-            setErrorMessage("Uploaded file is not a PDF file");
+            setErrorMessage("PDFファイルを選択してください");
             return false;
         }
 
         const pageCount = pdf.getPageCount();
         if (pageCount > pageLimit) {
             setIsLoading(false);
-            setErrorMessage("File has more pages than upload limit");
+            setErrorMessage(`PDFは${pdfPageLimit}ページ以内にしてください`);
             return false;
         }
 
@@ -157,7 +156,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
 
     return (
         <div className="overall-container">
-            <div className="choose-upload-container">
+            <div className="choose-upload-container version-info-container">
 
                 <input
                     type="file"
@@ -179,15 +178,20 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                     onClick={props.onContinueToCamera}
                     disabled={isLoading || isChoosingDocumentType}
                 >
-                    Take Photo with Camera
+                    カメラで撮影
                 </button>
                 <button
                     className="choose-upload-button"
                     onClick={e => setIsChoosingDocumentType(true)}
                     disabled={isLoading || isChoosingDocumentType}
                 >
-                    Upload PDF File
+                    PDFファイルをアップロード
                 </button>
+
+                <div className="version-info" style={{ color: "white" }}>
+                    {`v0.14.6`}
+                </div>
+
             </div>
         </div>
     )

@@ -184,12 +184,10 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
         )
     }
 
-    // TBD: This component is similar to Camera's Loading
-    //      => Could be combined into one?
     const Loading: FunctionComponent = () => {
         return (
             <div className="image-cutter-loading">
-                Loading...
+                処理中...
             </div>
         )
     }
@@ -201,7 +199,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
                 onClick={props.onReturn}
                 disabled={isLoading}
             >
-                Return
+                戻る
             </button>
         );
     }
@@ -213,7 +211,7 @@ export const ImageCutter: FunctionComponent<ImageCutterProp> = (props) => {
                 onClick={e => props.onContinue(overlayCorners)}
                 disabled={isLoading}
             >
-                Continue
+                次へ
             </button>
         );
     }

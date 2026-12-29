@@ -118,9 +118,9 @@ export class App extends React.Component<IAppProps, IAppState> {
         });
     }
 
-    private handleReturnToFinalResult = () => {
+    private handleReturnFromTextResult = () => {
         this.setState({
-            screen: Screen.FinalResult,
+            screen: this.state.prevScreens[this.state.prevScreens.length - 1],
             prevScreens: this.getPrevScreensWhenReturn(),
         });
     }
@@ -172,7 +172,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                         cutImageSrc={this.state.cutImageSrc}
                         ocrResultsList={this.state.ocrResultsList!}
                         documentType={this.state.documentType!}
-                        onReturn={this.handleReturnToFinalResult}
+                        onReturn={this.handleReturnFromTextResult}
                         onContinue={this.props.onConfirmTexts}
                     />
                 )
