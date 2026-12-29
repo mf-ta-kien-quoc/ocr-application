@@ -25,6 +25,7 @@ export type OcrResultType = {
     textKey: string,
     type: OcrResultTypeType,
     polygons: CoordType[][],
+    pageNumbers: number[], // Page of each polygon, starting with 1
     textValues: string[],
 }
 

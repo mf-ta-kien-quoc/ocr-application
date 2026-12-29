@@ -241,6 +241,7 @@ export const FinalResult: FunctionComponent<FinalResultProp> = (props) => {
                             textKey: result.textKey,
                             type: result.type,
                             polygons: rescaledPolygons,
+                            pageNumbers: [...result.pageNumbers],
                             textValues: [...result.textValues],
                         });
 

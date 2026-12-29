@@ -1,7 +1,8 @@
 import * as React from "react";
 import { FunctionComponent, useState, useRef } from "react";
-import { OcrResultType, DocumentType } from "./utils";
+import { OcrResultType, DocumentType, ImageSrcType } from "./utils";
 import { PDFDocument } from "pdf-lib";
+import { PdfPageImageType, getPdfPageImagesAsync, convertInchesToPixels } from "./ocr/pdfUtils";
 import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } from "./ocr/documentIntelligence";
 
 const pdfSizeLimitMb = 4;
@@ -13,6 +14,7 @@ export type ChooseUploadProps = {
     onContinueToTextResult: (
         documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
+        pdfPageImages: ImageSrcType[],
     ) => void,
 }
 
@@ -119,10 +121,27 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 setIsLoading(false);
             } else {
                 const ocrResultsList = ocrResultsOrError.ocrResultsList;
+                const pageImages = await tryGetPdfPageImagesAsync(arrayBuffer);
+                console.log(pageImages);
 
-                props.onContinueToTextResult(documentType, ocrResultsList);
+                props.onContinueToTextResult(
+                    documentType, 
+                    convertInchesToPixels(ocrResultsList, pageImages),
+                    pageImages.map(page => page.image),
+                );
                 setIsLoading(false);
             }
+        }
+    }
+
+    // The texts can still be checked without the images,
+    //  so failing to draw them only disables the Image button
+    async function tryGetPdfPageImagesAsync(arrayBuffer: ArrayBuffer): Promise<PdfPageImageType[]> {
+        try {
+            return await getPdfPageImagesAsync(arrayBuffer);
+        } catch (error) {
+            console.error("Unable to draw PDF pages:", error);
+            return [];
         }
     }
 
@@ -189,7 +208,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 </button>
 
                 <div className="version-info" style={{ color: "white" }}>
-                    {`v0.14.7`}
+                    {`v0.14.8`}
                 </div>
 
             </div>

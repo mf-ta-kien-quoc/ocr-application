@@ -2,22 +2,78 @@ import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
 import { DocumentType, ImageSrcType, OcrResultType, OcrResultTypeType, OcrTextsOutputItemType, OcrTextsOutputType } from "./utils";
 
-// Put the declration of ImageScreen outside of TextResult
-//  so that <canvas> is not unmounted when TextResult rerender
 type ImageScreenProps = {
-    TextOverlay: FunctionComponent,
-    canvasRef: React.RefObject<HTMLCanvasElement>
+    imageSrcs: ImageSrcType[],
+    ocrResultsList: OcrResultType[][],
 }
-const ImageScreen: FunctionComponent<ImageScreenProps> = ({ TextOverlay, canvasRef }) => {
+const ImageScreen: FunctionComponent<ImageScreenProps> = (props) => {
     return (
         <>
+            {
+                props.imageSrcs.map((imageSrc, imageIndex) => (
+                    <ImagePage
+                        key={imageIndex}
+                        imageSrc={imageSrc}
+                        pageNumber={imageIndex + 1}
+                        ocrResultsList={props.ocrResultsList}
+                    />
+                ))
+            }
+        </>
+    );
+}
+
+// One page of the document, with its texts highlighted
+type ImagePageProps = {
+    imageSrc: ImageSrcType,
+    pageNumber: number,
+    ocrResultsList: OcrResultType[][],
+}
+const ImagePage: FunctionComponent<ImagePageProps> = (props) => {
+    
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+
+        if (!canvasRef.current)
+            return;
+
+        const canvas = canvasRef.current;
+        canvas.width = props.imageSrc.width;
+        canvas.height = props.imageSrc.height;
+        canvas.getContext("2d")!.drawImage(props.imageSrc, 0, 0);
+
+    }, [props.imageSrc]);
+
+    // The text of one document can be on different pages
+    const polygons = props.ocrResultsList.flat().flatMap(result => 
+        result.polygons.filter((polygon, polygonIndex) => result.pageNumbers[polygonIndex] === props.pageNumber)
+    );
+
+    return (
+        <div className="text-result-page">
             <canvas
                 ref={canvasRef}
                 className="text-result-image"
             />
-            <TextOverlay />
-        </>
+            <svg
+                className="text-result-overlay"
+                viewBox={`0 0 ${props.imageSrc.width} ${props.imageSrc.height}`}
+                preserveAspectRatio="xMidYMid meet"
+            >
+                {
+                    polygons.map((polygon, polygonIndex) => (
+                        <polygon
+                            key={polygonIndex}
+                            className="text-result-overlay-polygon"
+                            points={polygon.map(corner => `${corner.x},${corner.y}`).join(" ")}
+                        />
+                    ))
+                }
+            </svg>
+        </div>
     );
+
 }
 
 // Put the declaration of TextScreen outside of TextResult
@@ -169,7 +225,7 @@ const translatedFields: Record<string, string> = {
 }
 
 export type TextResultProp = {
-    cutImageSrc?: ImageSrcType,
+    imageSrcs: ImageSrcType[],
     ocrResultsList: OcrResultType[][],
     documentType: DocumentType,
     onReturn: () => void,
@@ -179,19 +235,10 @@ export type TextResultProp = {
 export const TextResult: FunctionComponent<TextResultProp> = (props) => {
 
     const [isImageScreen, setIsImageScreen] = useState<boolean>(false);
-    const [canvasHeightWidth, setCanvasHeightWidth] = useState<{
-        width: number,
-        height: number
-    }>({
-        width: 0,
-        height: 0,
-    });
     const [ocrTextsOutput, setOcrTextsOutput] = useState<OcrTextsOutputType>({
         type: "other",
         list: [],
     });
-
-    const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
 
@@ -224,56 +271,6 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         });
 
     }, [ocrTextsOutput, isImageScreen]);
-
-    useEffect(() => {
-
-        if (!props.cutImageSrc)
-            return;
-
-        if (!canvasRef.current)
-            return;
-
-        // No need to set up image canvas if it is not shown
-        if (!isImageScreen)
-            return;
-
-        const bitmap = props.cutImageSrc;
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d")!;
-
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        ctx.drawImage(bitmap, 0, 0);
-
-        setCanvasHeightWidth({
-            width: canvas.width,
-            height: canvas.height,
-        });
-
-    }, [isImageScreen]);
-
-    const TextOverlay: FunctionComponent = () => {
-        return (
-            <svg
-                className="text-result-overlay"
-                viewBox={`0 0 ${canvasHeightWidth.width} ${canvasHeightWidth.height}`}
-                preserveAspectRatio="xMidYMid meet"
-            >
-                {
-                    // TBD: Assuming no multi-page result for image for now
-                    props.ocrResultsList[0].map((result, resultIndex) =>
-                        result.polygons.map((polygon, polygonIndex) => (
-                            <polygon
-                                key={`${resultIndex}-${polygonIndex}`}
-                                className="text-result-overlay-polygon"
-                                points={polygon.map(corner => `${corner.x},${corner.y}`).join(" ")}
-                            />
-                        )
-                        ))
-                }
-            </svg>
-        )
-    }
 
     function updateOcrTextsOutput(
         index: number,
@@ -317,7 +314,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
             <button
                 onClick={() => setIsImageScreen(true)}
                 className="text-result-button"
-                disabled={!props.cutImageSrc}
+                disabled={props.imageSrcs.length === 0}
             >
                 画像
             </button>
@@ -353,8 +350,8 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
                 {
                     isImageScreen
                         ? <ImageScreen
-                            TextOverlay={TextOverlay}
-                            canvasRef={canvasRef}
+                            imageSrcs={props.imageSrcs}
+                            ocrResultsList={props.ocrResultsList}
                         />
                         : <TextScreen
                             ocrTextsOutput={ocrTextsOutput}

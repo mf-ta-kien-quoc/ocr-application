@@ -19,6 +19,7 @@
     "@fluentui/react-components": "9.68.0",
     "@techstark/opencv-js": "^4.10.0-release.1",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "4.10.38",
     "react": "16.14.0",
     "react-dom": "16.14.0"
   },

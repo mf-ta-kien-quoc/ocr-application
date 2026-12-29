@@ -27,6 +27,7 @@ export interface IAppState {
     prevScreens: Screen[],
     imageSrc?: ImageSrcType,
     cutImageSrc?: ImageSrcType,
+    pdfPageImages?: ImageSrcType[],
     imageHeightWidth?: { width: number, height: number },
     corners?: { x: number, y: number }[],
     ocrResultsList?: OcrResultType[][],
@@ -108,6 +109,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
         cutImageSrc?: ImageSrcType,
+        pdfPageImages?: ImageSrcType[],
     ) => {
         this.setState({
             screen: Screen.TextResult,
@@ -115,6 +117,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             cutImageSrc: cutImageSrc,
             ocrResultsList: ocrResultsList,
             documentType: documentType,
+            pdfPageImages: pdfPageImages,
         });
     }
 
@@ -130,7 +133,9 @@ export class App extends React.Component<IAppProps, IAppState> {
             case Screen.ChooseUpload:
                 return (
                     <ChooseUpload 
-                        onContinueToTextResult={this.handleToTextResult}
+                        onContinueToTextResult={(documentType, ocrResultsList, pdfPageImages) => {
+                            this.handleToTextResult(documentType, ocrResultsList, undefined, pdfPageImages)
+                        }}
                         onContinueToCamera={this.handleContinueToCamera}
                     />
                 );
@@ -169,7 +174,10 @@ export class App extends React.Component<IAppProps, IAppState> {
             case Screen.TextResult:
                 return (
                     <TextResult
-                        cutImageSrc={this.state.cutImageSrc}
+                        imageSrcs={
+                            this.state.pdfPageImages
+                            ?? (this.state.cutImageSrc ? [this.state.cutImageSrc] : [])
+                        }
                         ocrResultsList={this.state.ocrResultsList!}
                         documentType={this.state.documentType!}
                         onReturn={this.handleReturnFromTextResult}

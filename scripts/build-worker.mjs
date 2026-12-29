@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { writeFile, mkdir } from "node:fs/promises";
 
-const workers = ["quadrilaterals"];
+const workers = ["quadrilaterals", "pdfjs"];
 
 async function main() {
 

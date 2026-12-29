@@ -41,12 +41,14 @@ export async function readGeneralDocumentAsync(
             textKey: "Lines",
             type: "string",
             polygons: [],
+            pageNumbers: [],
             textValues: [],
         };
 
         for (const line of page.lines) {
             if (!line.polygon || !line.content) continue;
             linesResult.polygons.push([...line.polygon]);
+            linesResult.pageNumbers.push(page.pageNumber);
             linesResult.textValues.push(line.content);
         }
 
@@ -154,6 +156,7 @@ export async function readBusinessCardAsync(
                     textKey: fieldsKeyValue[key],
                     type: "string",
                     polygons: [],
+                    pageNumbers: [],
                     textValues: [],
                 };
 
@@ -166,6 +169,7 @@ export async function readBusinessCardAsync(
 
                 for (const item of array) {
                     result.polygons.push([...item.boundingRegions[0].polygon]);
+                    result.pageNumbers.push(item.boundingRegions[0].pageNumber);
                     result.textValues.push(item.content);
                 }
             } else {
@@ -251,6 +255,7 @@ export async function readReceiptAsync(
                 textKey: info.text,
                 type: info.type,
                 polygons: [],
+                pageNumbers: [],
                 textValues: [],
             };
 
@@ -266,6 +271,7 @@ export async function readReceiptAsync(
                 }
 
                 result.polygons.push([...fieldObj.boundingRegions[0].polygon]);
+                result.pageNumbers.push(fieldObj.boundingRegions[0].pageNumber);
                 result.textValues.push(value);
 
             } else {
