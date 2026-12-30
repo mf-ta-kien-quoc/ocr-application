@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="DocumentScannerReact" constructor="DocumentScannerReactControl" version="0.14.11" display-name-key="DocumentScannerReactControl" description-key="DocumentScannerReactControl description" control-type="virtual" >
+  <control namespace="DocumentScannerReact" constructor="DocumentScannerReactControl" version="0.14.13" display-name-key="DocumentScannerReactControl" description-key="DocumentScannerReactControl description" control-type="virtual" >
     <!--external-service-usage node declares whether this 3rd party PCF control is using external service or not, if yes, this control will be considered as premium and please also add the external domain it is using.
     If it is not using any external service, please set the enabled="false" and DO NOT add any domain below. The "enabled" will be false by default.
     Example1:
@@ -28,6 +28,10 @@
     <property name="openAiApiKey" display-name-key="OpenAI API Key" description-key="Azure OpenAI API key" of-type="SingleLine.Text" usage="input" required="false" />
     <property name="openAiApiEndpoint" display-name-key="OpenAI API Endpoint" description-key="Azure OpenAI API endpoint" of-type="SingleLine.Text" usage="input" required="false" />
     <property name="openAiDeploymentName" display-name-key="OpenAI Deployment Name" description-key="Azure OpenAI deployment name" of-type="SingleLine.Text" usage="input" required="false" />
+
+    <property name="outputFileChunk" display-name-key="Output File Chunk" description-key="One piece of the original file output to Power Apps, in base64" of-type="Multiple" usage="output" />
+    <property name="outputFileInfo" display-name-key="Output File Info" description-key="Save ID, chunk number, total and size of the original file output to Power Apps" of-type="SingleLine.Text" usage="output" />
+    <property name="outputChunkReceived" display-name-key="Output Chunk Received" description-key="The fileInfo of the last output chunk that Power Apps kept" of-type="SingleLine.Text" usage="input" required="false" />
     <!--
       Property node's of-type attribute can be of-type-group attribute.
       Example:

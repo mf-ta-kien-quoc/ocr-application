@@ -15,6 +15,7 @@ export type ChooseUploadProps = {
         documentType: DocumentType,
         ocrResultsList: OcrResultType[][],
         pdfPageImages: ImageSrcType[],
+        pdfFile: Blob,
     ) => void,
 }
 
@@ -128,6 +129,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                     documentType, 
                     convertInchesToPixels(ocrResultsList, pageImages),
                     pageImages.map(page => page.image),
+                    new Blob([arrayBuffer], { type: "application/pdf" }),
                 );
                 setIsLoading(false);
             }
@@ -180,6 +182,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 <input
                     type="file"
                     ref={pdfUploadRef}
+                    accept="application/pdf"
                     onChange={e => void readPdfDocumentAsync(e)}
                     style={{ display: "none" }}
                 />
@@ -208,7 +211,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 </button>
 
                 <div className="version-info" style={{ color: "white" }}>
-                    {`v0.14.11`}
+                    {`v0.14.13`}
                 </div>
 
             </div>

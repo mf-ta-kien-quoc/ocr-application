@@ -8,6 +8,7 @@ import { TextResult } from "./components/TextResult";
 import { TestUpload } from "./components/TestUpload";
 
 import { DocumentType, ImageSrcType, OcrResultType, OcrTextsOutputType } from "./components/utils";
+import { getJpegBlobAsync } from "./components/fileSender";
 
 
 enum Screen {
@@ -19,7 +20,7 @@ enum Screen {
 }
 
 export interface IAppProps {
-    onConfirmTexts: (textData: OcrTextsOutputType) => void;
+    onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => void;
 }
 
 export interface IAppState {
@@ -28,6 +29,7 @@ export interface IAppState {
     imageSrc?: ImageSrcType,
     cutImageSrc?: ImageSrcType,
     pdfPageImages?: ImageSrcType[],
+    pdfFile?: Blob,
     imageHeightWidth?: { width: number, height: number },
     corners?: { x: number, y: number }[],
     ocrResultsList?: OcrResultType[][],
@@ -110,6 +112,7 @@ export class App extends React.Component<IAppProps, IAppState> {
         ocrResultsList: OcrResultType[][],
         cutImageSrc?: ImageSrcType,
         pdfPageImages?: ImageSrcType[],
+        pdfFile?: Blob,
     ) => {
         this.setState({
             screen: Screen.TextResult,
@@ -118,6 +121,7 @@ export class App extends React.Component<IAppProps, IAppState> {
             ocrResultsList: ocrResultsList,
             documentType: documentType,
             pdfPageImages: pdfPageImages,
+            pdfFile: pdfFile,
         });
     }
 
@@ -128,13 +132,24 @@ export class App extends React.Component<IAppProps, IAppState> {
         });
     }
 
+    // The original file is the PDF, or the cut image as a JPEG
+    private handleConfirmTextsAsync = async (textData: OcrTextsOutputType) => {
+        let file = this.state.pdfFile;
+        try {
+            if (!file && this.state.cutImageSrc) file = await getJpegBlobAsync(this.state.cutImageSrc);
+        } catch (error) {
+            console.error("Unable to make the original image:", error);
+        }
+        this.props.onConfirmTexts(textData, file);
+    }
+
     public render(): React.ReactNode {
         switch (this.state.screen) {
             case Screen.ChooseUpload:
                 return (
                     <ChooseUpload 
-                        onContinueToTextResult={(documentType, ocrResultsList, pdfPageImages) => {
-                            this.handleToTextResult(documentType, ocrResultsList, undefined, pdfPageImages)
+                        onContinueToTextResult={(documentType, ocrResultsList, pdfPageImages, pdfFile) => {
+                            this.handleToTextResult(documentType, ocrResultsList, undefined, pdfPageImages, pdfFile)
                         }}
                         onContinueToCamera={this.handleContinueToCamera}
                     />
@@ -181,7 +196,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                         ocrResultsList={this.state.ocrResultsList!}
                         documentType={this.state.documentType!}
                         onReturn={this.handleReturnFromTextResult}
-                        onContinue={this.props.onConfirmTexts}
+                        onContinue={textData => void this.handleConfirmTextsAsync(textData)}
                     />
                 )
         }

@@ -5,6 +5,7 @@ import * as ReactDOM from "react-dom";
 import { OcrTextsOutputType } from "./components/utils";
 import { setDocIntApiSettings } from "./components/ocr/documentIntelligence";
 import { setOpenAiApiSettings } from "./components/ocr/openAi";
+import { FileSender, getBase64Async } from "./components/fileSender";
 
 export class DocumentScannerReactControl implements ComponentFramework.ReactControl<IInputs, IOutputs> {
 
@@ -12,6 +13,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	private container: HTMLDivElement;
 
 	private ocrTexts: string;
+	private fileSender: FileSender;
 
 
 	/**
@@ -36,6 +38,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	): void {
 		this.notifyOutputChanged = notifyOutputChanged;
 		this.container = container;
+		this.fileSender = new FileSender(notifyOutputChanged);
 	}
 
 	/**
@@ -52,16 +55,31 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 			context.parameters.openAiDeploymentName.raw ?? ""
 		);
 
+		this.fileSender.handleReply(context.parameters.outputChunkReceived.raw ?? "");
+
 		const props: IAppProps = {
-			onConfirmTexts: (textData: OcrTextsOutputType) => {
-				this.ocrTexts = JSON.stringify(textData);
-				this.notifyOutputChanged();
+			onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => {
+				void this.sendTextsAndFileAsync(textData, file);
 			}
 		};
 		return React.createElement(
 			App, props
 		);
 
+	}
+
+	private async sendTextsAndFileAsync(textData: OcrTextsOutputType, file?: Blob): Promise<void> {
+		let base64 = "";
+		try {
+			if (file) base64 = await getBase64Async(file);
+		} catch (error) {
+			console.error("Unable to read the original file:", error);
+		}
+
+		// Set the texts together with the first chunk, so Power Apps never sees
+		//  new texts with the previous file
+		this.ocrTexts = JSON.stringify(textData);
+		this.fileSender.start(base64, file?.type === "application/pdf" ? "pdf" : "jpg");
 	}
 
 	/**
@@ -71,6 +89,8 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	public getOutputs(): IOutputs {
 		return {
 			ocrTexts: this.ocrTexts,
+			outputFileChunk: this.fileSender.fileChunk,
+			outputFileInfo: this.fileSender.fileInfo,
 		};
 	}
 
@@ -80,5 +100,6 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	 */
 	public destroy(): void {
 		// Add code to cleanup control if necessary
+		this.fileSender.stopWaiting();
 	}
 }
