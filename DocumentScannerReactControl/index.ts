@@ -6,6 +6,7 @@ import { OcrTextsOutputType } from "./components/utils";
 import { setDocIntApiSettings } from "./components/ocr/documentIntelligence";
 import { setOpenAiApiSettings } from "./components/ocr/openAi";
 import { FileSender, getBase64Async } from "./components/fileSender";
+import { FileReceiver } from "./components/fileReceiver";
 
 export class DocumentScannerReactControl implements ComponentFramework.ReactControl<IInputs, IOutputs> {
 
@@ -15,6 +16,8 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	private ocrTexts: string;
 	private fileSender: FileSender;
 
+	private fileReceiver: FileReceiver;
+	private isStartScreen = false;
 
 	/**
 	 * Empty constructor.
@@ -39,6 +42,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 		this.notifyOutputChanged = notifyOutputChanged;
 		this.container = container;
 		this.fileSender = new FileSender(notifyOutputChanged);
+		this.fileReceiver = new FileReceiver(notifyOutputChanged);
 	}
 
 	/**
@@ -57,15 +61,28 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 
 		this.fileSender.handleReply(context.parameters.outputChunkReceived.raw ?? "");
 
+		const isInputFileAttached = context.parameters.isInputFileAttached.raw === true;
+		this.fileReceiver.handleChunk(context.parameters.inputFileChunk.raw ?? "");
+		if (!isInputFileAttached) this.fileReceiver.clearFile();
+
 		const props: IAppProps = {
 			onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => {
 				void this.sendTextsAndFileAsync(textData, file);
-			}
+			},
+			isInputFileAttached: isInputFileAttached,
+			inputFile: this.fileReceiver.file,
+			onChangeStartScreen: this.handleChangeStartScreen,
 		};
 		return React.createElement(
 			App, props
 		);
 
+	}
+
+	private handleChangeStartScreen = (isStartScreen: boolean): void => {
+		if (this.isStartScreen === isStartScreen) return;
+		this.isStartScreen = isStartScreen;
+		this.notifyOutputChanged();
 	}
 
 	private async sendTextsAndFileAsync(textData: OcrTextsOutputType, file?: Blob): Promise<void> {
@@ -91,6 +108,8 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 			ocrTexts: this.ocrTexts,
 			outputFileChunk: this.fileSender.fileChunk,
 			outputFileInfo: this.fileSender.fileInfo,
+			inputChunkReceived: this.fileReceiver.chunkReceived,
+			isStartScreen: this.isStartScreen,
 		};
 	}
 

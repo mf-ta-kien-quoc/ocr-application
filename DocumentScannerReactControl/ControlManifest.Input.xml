@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="DocumentScannerReact" constructor="DocumentScannerReactControl" version="0.14.13" display-name-key="DocumentScannerReactControl" description-key="DocumentScannerReactControl description" control-type="virtual" >
+  <control namespace="DocumentScannerReact" constructor="DocumentScannerReactControl" version="0.15.1" display-name-key="DocumentScannerReactControl" description-key="DocumentScannerReactControl description" control-type="virtual" >
     <!--external-service-usage node declares whether this 3rd party PCF control is using external service or not, if yes, this control will be considered as premium and please also add the external domain it is using.
     If it is not using any external service, please set the enabled="false" and DO NOT add any domain below. The "enabled" will be false by default.
     Example1:
@@ -32,6 +32,12 @@
     <property name="outputFileChunk" display-name-key="Output File Chunk" description-key="One piece of the original file output to Power Apps, in base64" of-type="Multiple" usage="output" />
     <property name="outputFileInfo" display-name-key="Output File Info" description-key="Save ID, chunk number, total and size of the original file output to Power Apps" of-type="SingleLine.Text" usage="output" />
     <property name="outputChunkReceived" display-name-key="Output Chunk Received" description-key="The fileInfo of the last output chunk that Power Apps kept" of-type="SingleLine.Text" usage="input" required="false" />
+
+    <property name="inputFileChunk" display-name-key="Input File Chunk" description-key="Upload ID, chunk number, total and one chunk of the attached file, in base64" of-type="Multiple" usage="input" required="false" />
+    <property name="inputChunkReceived" display-name-key="Input Chunk Received" description-key="Upload ID and number of the last input chunk that the PCF kept" of-type="SingleLine.Text" usage="output" />
+    <property name="isInputFileAttached" display-name-key="Is Input File Attached" description-key="Whether a file is attached in Power Apps" of-type="TwoOptions" usage="input" required="false" />
+    <property name="isStartScreen" display-name-key="Is Start Screen" description-key="Whether the start screen is showing with nothing over it" of-type="TwoOptions" usage="output" />
+
     <!--
       Property node's of-type attribute can be of-type-group attribute.
       Example:

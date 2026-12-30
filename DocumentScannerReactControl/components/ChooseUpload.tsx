@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FunctionComponent, useState, useRef } from "react";
+import { FunctionComponent, useState, useEffect } from "react";
 import { OcrResultType, DocumentType, ImageSrcType } from "./utils";
 import { PDFDocument } from "pdf-lib";
 import { PdfPageImageType, getPdfPageImagesAsync, convertInchesToPixels } from "./ocr/pdfUtils";
@@ -8,6 +8,7 @@ import { readGeneralDocumentAsync, readBusinessCardAsync, readReceiptAsync } fro
 const pdfSizeLimitMb = 4;
 const pdfSizeLimit = pdfSizeLimitMb * 1024 * 1024;
 const pdfPageLimit = 2;
+const receiveTimeLimitMs = 60 * 1000; // 60 seconds
 
 export type ChooseUploadProps = {
     onContinueToCamera: () => void,
@@ -17,6 +18,9 @@ export type ChooseUploadProps = {
         pdfPageImages: ImageSrcType[],
         pdfFile: Blob,
     ) => void,
+    isInputFileAttached: boolean,
+    inputFile?: Blob,
+    onChangeStartScreen: (isStartScreen: boolean) => void,
 }
 
 export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
@@ -26,7 +30,34 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
     const [documentType, setDocumentType] = useState<DocumentType>("businessCard");
     const [errorMessage, setErrorMessage] = useState<string>("");
 
-    const pdfUploadRef = useRef<HTMLInputElement>(null);
+    const inputFile = props.inputFile;
+    // The button was clicked, but the file is still arriving from Power Apps
+    const isReceivingFile = isChoosingDocumentType && !inputFile;
+    const isStartScreen = !isLoading && !isChoosingDocumentType && !errorMessage;
+
+    useEffect(() => {
+        props.onChangeStartScreen(isStartScreen);
+    }, [isStartScreen]);
+
+    // Leaving this screen (to Camera or TextResult)
+    useEffect(() => {
+        return () => props.onChangeStartScreen(false);
+    }, []);
+
+    // Stop the loading screen if the file never arrives
+    useEffect(() => {
+        if (!isReceivingFile) return;
+        const timer = window.setTimeout(() => {
+            setIsChoosingDocumentType(false);
+            setErrorMessage("PDFを読み込めませんでした。もう一度添付してください");
+        }, receiveTimeLimitMs);
+        return () => window.clearTimeout(timer);
+    }, [isReceivingFile]);
+
+    function handleUploadPdf(): void {
+        if (props.isInputFileAttached) setIsChoosingDocumentType(true);
+        else setErrorMessage("先にPDFファイルを添付してください");
+    }
 
     const Loading: FunctionComponent = () => {
         return (
@@ -61,7 +92,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
     // TBD: This component is similar to FinalResult's ChoosingDocumentTypeNotice
     //      => Could be combined into one?
     const ChoosingDocumentTypeNotice: FunctionComponent = () => {
-        if (!isChoosingDocumentType) return null
+        if (!isChoosingDocumentType || !inputFile) return null
         return (
             <div className="choose-doc-type-notice-overlay">
                 <div className="choose-doc-type-notice-text-area">
@@ -84,7 +115,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                     </button>
                     <button
                         className="choose-doc-type-notice-button"
-                        onClick={e => pdfUploadRef.current?.click()}
+                        onClick={e => void tryReadPdfDocumentAsync(inputFile)}
                     >
                         次へ
                     </button>
@@ -93,13 +124,21 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
         )
     }
 
-    async function readPdfDocumentAsync(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
-        const file: File | null = e.target.files ? e.target.files[0] : null
-        if (!file) return;
-
+    async function tryReadPdfDocumentAsync(file: Blob): Promise<void> {
         setIsChoosingDocumentType(false);
         setIsLoading(true);
 
+        try {
+            await readPdfDocumentAsync(file);
+        } catch (error) {
+            console.error("Unable to read the PDF:", error);
+            setErrorMessage("PDFを読み込めませんでした。もう一度お試しください");
+            setIsLoading(false);
+        }
+    }
+
+    async function readPdfDocumentAsync(file: Blob): Promise<void> {
+        
         const isValidPdf = await checkValidPdf(file, pdfSizeLimit, pdfPageLimit);
 
         const arrayBuffer = await file.arrayBuffer();
@@ -147,7 +186,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
         }
     }
 
-    async function checkValidPdf(file: File, sizeLimit: number, pageLimit: number): Promise<boolean> {
+    async function checkValidPdf(file: Blob, sizeLimit: number, pageLimit: number): Promise<boolean> {
         if (file.size > sizeLimit) {
             setIsLoading(false);
             setErrorMessage(`ファイルサイズは${pdfSizeLimitMb}MB以下にしてください`);
@@ -179,16 +218,8 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
         <div className="overall-container">
             <div className="choose-upload-container version-info-container">
 
-                <input
-                    type="file"
-                    ref={pdfUploadRef}
-                    accept="application/pdf"
-                    onChange={e => void readPdfDocumentAsync(e)}
-                    style={{ display: "none" }}
-                />
-
                 {
-                    isLoading
+                    isLoading || isReceivingFile
                         ? <Loading />
                         : null
                 }
@@ -204,14 +235,14 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 </button>
                 <button
                     className="choose-upload-button"
-                    onClick={e => setIsChoosingDocumentType(true)}
+                    onClick={handleUploadPdf}
                     disabled={isLoading || isChoosingDocumentType}
                 >
                     PDFファイルをアップロード
                 </button>
 
                 <div className="version-info" style={{ color: "white" }}>
-                    {`v0.14.13`}
+                    {`v0.15.1`}
                 </div>
 
             </div>

@@ -21,6 +21,9 @@ enum Screen {
 
 export interface IAppProps {
     onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => void;
+    isInputFileAttached: boolean;
+    inputFile?: Blob;
+    onChangeStartScreen: (isStartScreen: boolean) => void;
 }
 
 export interface IAppState {
@@ -148,6 +151,9 @@ export class App extends React.Component<IAppProps, IAppState> {
             case Screen.ChooseUpload:
                 return (
                     <ChooseUpload 
+                        isInputFileAttached={this.props.isInputFileAttached}
+                        inputFile={this.props.inputFile}
+                        onChangeStartScreen={this.props.onChangeStartScreen}
                         onContinueToTextResult={(documentType, ocrResultsList, pdfPageImages, pdfFile) => {
                             this.handleToTextResult(documentType, ocrResultsList, undefined, pdfPageImages, pdfFile)
                         }}
