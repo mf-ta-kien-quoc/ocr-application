@@ -2,13 +2,14 @@ import {
     DocumentAnalysisClient, AzureKeyCredential, FormRecognizerRequestBody,
     AnalyzeResult, AnalyzedDocument
 } from "@azure/ai-form-recognizer";
-import { OcrResultType, OcrResultTypeType } from "../utils";
+import { OcrResultType, OcrResultTypeType, ReceiptType } from "../utils";
+import { getReceiptTypeAsync } from "./openAi";
 
 let docIntApiKey = "";
 let docIntApiEndpoint = "";
 
-export function setApiSettings(
-    docIntKey: string, 
+export function setDocIntApiSettings(
+    docIntKey: string,
     docIntEndpoint: string
 ): void {
     docIntApiKey = docIntKey.trim();
@@ -245,8 +246,25 @@ export async function readReceiptAsync(
                 type: "Date",
             }
         ]
+
+    // One OpenAI call per page, all at the same time
+    const documentTypes: Record<number, ReceiptType> = {};
+    await Promise.all((pollResult.pages ?? []).map(async page => {
+        const lines = (page.lines ?? []).map(line => line.content);
+        documentTypes[page.pageNumber] = await getReceiptTypeAsync(lines);
+    }));
+
     for (const pollDocument of pollResult.documents) {
-        const ocrResults: OcrResultType[] = [];
+        const pageNumber = pollDocument.boundingRegions?.[0]?.pageNumber ?? 1;
+        const ocrResults: OcrResultType[] = [
+            {
+                textKey: "Receipt Type",
+                type: "ReceiptType",
+                polygons: [],
+                pageNumbers: [],
+                textValues: [documentTypes[pageNumber] ?? "unknown"],
+            }
+        ];
 
         const fields = pollDocument.fields;
         for (const info of fieldInfos) {
@@ -262,7 +280,7 @@ export async function readReceiptAsync(
             if (fields[info.key]) {
 
                 const fieldObj: any = fields[info.key]; // eslint-disable-line @typescript-eslint/no-explicit-any
-                
+
                 let value: string;
                 if (info.type === "Date") {
                     value = fieldObj.value ? (new Date(fieldObj.value)).toISOString().split('T')[0] : fieldObj.content

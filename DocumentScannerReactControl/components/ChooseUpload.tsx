@@ -208,7 +208,7 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 </button>
 
                 <div className="version-info" style={{ color: "white" }}>
-                    {`v0.14.8`}
+                    {`v0.14.11`}
                 </div>
 
             </div>

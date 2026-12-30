@@ -20,7 +20,7 @@ export type ArrayMatType = {
     data: number[][],
 }
 
-export type OcrResultTypeType = "string" | "number" | "Date"
+export type OcrResultTypeType = "string" | "number" | "Date" | "ReceiptType"
 export type OcrResultType = {
     textKey: string,
     type: OcrResultTypeType,
@@ -28,6 +28,10 @@ export type OcrResultType = {
     pageNumbers: number[], // Page of each polygon, starting with 1
     textValues: string[],
 }
+
+// Types of 会計帳票, in the order shown in the 書類 select
+export const receiptTypes = ["unknown", "invoice", "receipt", "deliveryNote", "shippingNotice"] as const;
+export type ReceiptType = typeof receiptTypes[number];
 
 export type DocumentType = "businessCard" | "receipt" | "other";
 

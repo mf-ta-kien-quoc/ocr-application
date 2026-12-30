@@ -3,15 +3,16 @@ import { IInputs, IOutputs } from "./generated/ManifestTypes";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 import { OcrTextsOutputType } from "./components/utils";
-import { setApiSettings } from "./components/ocr/documentIntelligence";
+import { setDocIntApiSettings } from "./components/ocr/documentIntelligence";
+import { setOpenAiApiSettings } from "./components/ocr/openAi";
 
 export class DocumentScannerReactControl implements ComponentFramework.ReactControl<IInputs, IOutputs> {
-	
+
 	private notifyOutputChanged: () => void;
 	private container: HTMLDivElement;
 
 	private ocrTexts: string;
-	
+
 
 	/**
 	 * Empty constructor.
@@ -43,9 +44,14 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	 * @returns ReactElement root react element for the control
 	 */
 	public updateView(context: ComponentFramework.Context<IInputs>): React.ReactElement {
-		
-		setApiSettings(context.parameters.docIntApiKey.raw ?? "", context.parameters.docIntApiEndpoint.raw ?? "");
-		
+
+		setDocIntApiSettings(context.parameters.docIntApiKey.raw ?? "", context.parameters.docIntApiEndpoint.raw ?? "");
+		setOpenAiApiSettings(
+			context.parameters.openAiApiKey.raw ?? "",
+			context.parameters.openAiApiEndpoint.raw ?? "",
+			context.parameters.openAiDeploymentName.raw ?? ""
+		);
+
 		const props: IAppProps = {
 			onConfirmTexts: (textData: OcrTextsOutputType) => {
 				this.ocrTexts = JSON.stringify(textData);

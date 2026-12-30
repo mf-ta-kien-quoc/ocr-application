@@ -1,6 +1,9 @@
 import * as React from "react";
 import { FunctionComponent, useState, useEffect, useRef } from "react";
-import { DocumentType, ImageSrcType, OcrResultType, OcrResultTypeType, OcrTextsOutputItemType, OcrTextsOutputType } from "./utils";
+import { 
+    DocumentType, ImageSrcType, OcrResultType, OcrResultTypeType, OcrTextsOutputItemType, 
+    OcrTextsOutputType, ReceiptType, receiptTypes
+} from "./utils";
 
 type ImageScreenProps = {
     imageSrcs: ImageSrcType[],
@@ -150,6 +153,15 @@ const Input: FunctionComponent<InputProps> = (props) => {
                     updateOcrTextsOutput={props.updateOcrTextsOutput}
                 />
             )
+        case "ReceiptType":
+            return (
+                <ReceiptTypeInput
+                    ocrTextsOutput={props.ocrTextsOutput}
+                    itemIndex={props.itemIndex}
+                    keyName={props.keyName}
+                    updateOcrTextsOutput={props.updateOcrTextsOutput}
+                />
+            )
         default:
             return null;
 
@@ -208,6 +220,36 @@ const DateInput: FunctionComponent<DateInputProps> = (props) => {
     )
 }
 
+const receiptTypeNames: Record<ReceiptType, string> = {
+    unknown: "---",
+    invoice: "請求書",
+    receipt: "領収書",
+    deliveryNote: "納品書",
+    shippingNotice: "出荷案内書",
+}
+
+type ReceiptTypeInputProps = {
+    ocrTextsOutput: OcrTextsOutputType,
+    itemIndex: number,
+    keyName: string,
+    updateOcrTextsOutput: (index: number, key: string, newValue: string) => void,
+}
+const ReceiptTypeInput: FunctionComponent<ReceiptTypeInputProps> = (props) => {
+    return (
+        <select
+            className="text-result-input"
+            value={props.ocrTextsOutput.list[props.itemIndex][props.keyName][0]}
+            onChange={e => props.updateOcrTextsOutput(props.itemIndex, props.keyName, e.target.value)}
+        >
+            {
+                receiptTypes.map(type => (
+                    <option key={type} value={type}>{receiptTypeNames[type]}</option>
+                ))
+            }
+        </select>
+    )
+}
+
 const translatedFields: Record<string, string> = {
     // Business Card
     "Contact Names": "氏名",
@@ -222,6 +264,7 @@ const translatedFields: Record<string, string> = {
     "Company Name": "会社名",
     "Total Cost": "金額",
     "Transaction Date": "日付",
+    "Receipt Type": "書類",
 }
 
 export type TextResultProp = {
