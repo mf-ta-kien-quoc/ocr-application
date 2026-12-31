@@ -25,6 +25,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
+    container-type: size;
 }
 
 .camera-container, 
@@ -102,14 +103,17 @@
 }
 
 .choose-upload-button {
+    position: absolute;
     width: 75%;
     font-size: 5cqh;
-    margin-top: 2%;
-    margin-bottom: 2%;
 }
 
-.choose-upload-button:first-of-type {
-    margin-top: 15%;
+.choose-upload-button.first-button {
+    top: 25%;
+}
+
+.choose-upload-button.second-button {
+    top: 37%;
 }
 
 .camera-button-main,
@@ -144,7 +148,8 @@
 .camera-error,
 .camera-loading,
 .image-cutter-loading,
-.final-result-loading {
+.final-result-loading,
+.text-result-loading {
     width: 100%;
     height: 100%;
     display: flex;
@@ -160,13 +165,15 @@
 
 .camera-loading,
 .image-cutter-loading,
-.final-result-loading {
+.final-result-loading,
+.text-result-loading {
     position: absolute;
     font-size: 10dvh;
 }
 
 .camera-loading,
-.final-result-loading {
+.final-result-loading,
+.text-result-loading {
     opacity: 0.5;
 }
 

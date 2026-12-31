@@ -20,19 +20,22 @@ export class FileSender {
     private attempt = 0;
     private isWaiting = false;
     private timer: number | undefined;
+    private onFinish: (() => void) | undefined;
 
     constructor(notifyOutputChanged: () => void) {
         this.notifyOutputChanged = notifyOutputChanged;
     }
 
     // An empty base64 means there is no file, so only the texts are saved
-    public start(base64: string, extension: string): void {
+    public start(base64: string, extension: string): Promise<void> {
         this.base64 = base64;
         this.extension = extension;
         this.saveId = Date.now().toString();
         this.chunkNumber = base64 ? 1 : 0;
         this.attempt = 1;
         this.send();
+
+        return new Promise(resolve => { this.onFinish = resolve; });
     }
 
     // Call this in every updateView
@@ -40,6 +43,7 @@ export class FileSender {
         if (!this.isWaiting || chunkReceived !== this.fileInfo) return;
 
         this.stopWaiting();
+        this.onFinish?.(); // Power Apps has started, so its own layer takes over
         if (this.chunkNumber >= this.getTotal()) {
             this.base64 = ""; // Everything arrived, so free the memory
             return;
@@ -91,6 +95,7 @@ export class FileSender {
             this.send();
         } else {
             this.stopWaiting();
+            this.onFinish?.();
         }
     }
 

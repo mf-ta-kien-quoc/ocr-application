@@ -227,22 +227,22 @@ export const ChooseUpload: FunctionComponent<ChooseUploadProps> = (props) => {
                 <ErrorNotice />
                 <ChoosingDocumentTypeNotice />
                 <button
-                    className="choose-upload-button"
+                    className="choose-upload-button first-button"
                     onClick={props.onContinueToCamera}
                     disabled={isLoading || isChoosingDocumentType}
                 >
                     カメラで撮影
                 </button>
                 <button
-                    className="choose-upload-button"
+                    className="choose-upload-button second-button"
                     onClick={handleUploadPdf}
                     disabled={isLoading || isChoosingDocumentType}
                 >
-                    PDFファイルをアップロード
+                    PDFを読み取る
                 </button>
 
                 <div className="version-info" style={{ color: "white" }}>
-                    {`v0.15.1`}
+                    {`v0.15.7`}
                 </div>
 
             </div>

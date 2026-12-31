@@ -20,7 +20,7 @@ enum Screen {
 }
 
 export interface IAppProps {
-    onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => void;
+    onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => Promise<void>;
     isInputFileAttached: boolean;
     inputFile?: Blob;
     onChangeStartScreen: (isStartScreen: boolean) => void;
@@ -37,12 +37,14 @@ export interface IAppState {
     corners?: { x: number, y: number }[],
     ocrResultsList?: OcrResultType[][],
     documentType?: DocumentType,
+    isSending: boolean,
 }
 
 export class App extends React.Component<IAppProps, IAppState> {
     state: IAppState = {
         screen: Screen.ChooseUpload,
         prevScreens: [],
+        isSending: false,
     }
 
     private getPrevSceensWhenContinue(): Screen[] {
@@ -137,13 +139,22 @@ export class App extends React.Component<IAppProps, IAppState> {
 
     // The original file is the PDF, or the cut image as a JPEG
     private handleConfirmTextsAsync = async (textData: OcrTextsOutputType) => {
+
+        if (this.state.isSending) return;
+        this.setState({ isSending: true });
+        // Let the loading screen show before the image takes over the phone
+        await new Promise(resolve => window.setTimeout(resolve, 50));
+
         let file = this.state.pdfFile;
         try {
             if (!file && this.state.cutImageSrc) file = await getJpegBlobAsync(this.state.cutImageSrc);
         } catch (error) {
             console.error("Unable to make the original image:", error);
         }
-        this.props.onConfirmTexts(textData, file);
+        
+        await this.props.onConfirmTexts(textData, file);
+        this.setState({ isSending: false });
+
     }
 
     public render(): React.ReactNode {
@@ -203,6 +214,7 @@ export class App extends React.Component<IAppProps, IAppState> {
                         documentType={this.state.documentType!}
                         onReturn={this.handleReturnFromTextResult}
                         onContinue={textData => void this.handleConfirmTextsAsync(textData)}
+                        isSending={this.state.isSending}
                     />
                 )
         }

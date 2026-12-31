@@ -13,7 +13,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	private notifyOutputChanged: () => void;
 	private container: HTMLDivElement;
 
-	private ocrTexts: string;
+	private ocrTexts = "";
 	private fileSender: FileSender;
 
 	private fileReceiver: FileReceiver;
@@ -67,7 +67,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 
 		const props: IAppProps = {
 			onConfirmTexts: (textData: OcrTextsOutputType, file?: Blob) => {
-				void this.sendTextsAndFileAsync(textData, file);
+				return this.sendTextsAndFileAsync(textData, file);
 			},
 			isInputFileAttached: isInputFileAttached,
 			inputFile: this.fileReceiver.file,
@@ -82,7 +82,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 	private handleChangeStartScreen = (isStartScreen: boolean): void => {
 		if (this.isStartScreen === isStartScreen) return;
 		this.isStartScreen = isStartScreen;
-		this.notifyOutputChanged();
+		window.setTimeout(() => this.notifyOutputChanged(), 0);
 	}
 
 	private async sendTextsAndFileAsync(textData: OcrTextsOutputType, file?: Blob): Promise<void> {
@@ -96,7 +96,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 		// Set the texts together with the first chunk, so Power Apps never sees
 		//  new texts with the previous file
 		this.ocrTexts = JSON.stringify(textData);
-		this.fileSender.start(base64, file?.type === "application/pdf" ? "pdf" : "jpg");
+		await this.fileSender.start(base64, file?.type === "application/pdf" ? "pdf" : "jpg");
 	}
 
 	/**
@@ -109,7 +109,7 @@ export class DocumentScannerReactControl implements ComponentFramework.ReactCont
 			outputFileChunk: this.fileSender.fileChunk,
 			outputFileInfo: this.fileSender.fileInfo,
 			inputChunkReceived: this.fileReceiver.chunkReceived,
-			isStartScreen: this.isStartScreen,
+			isStartScreen: this.isStartScreen ? "yes" : "no",
 		};
 	}
 

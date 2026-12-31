@@ -273,6 +273,7 @@ export type TextResultProp = {
     documentType: DocumentType,
     onReturn: () => void,
     onContinue: (textData: OcrTextsOutputType) => void,
+    isSending: boolean,
 }
 
 export const TextResult: FunctionComponent<TextResultProp> = (props) => {
@@ -293,7 +294,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
         for (const ocrResults of props.ocrResultsList) {
             const outputItem: OcrTextsOutputItemType = {};
             for (const result of ocrResults) {
-                outputItem[result.textKey] = [result.textValues.join(";\n")];
+                outputItem[result.textKey] = [result.textValues.filter(s => s.trim() !== "").join(";\n")];
             }
             output.list.push(outputItem);
         }
@@ -369,6 +370,7 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
             <button
                 onClick={e => props.onContinue(ocrTextsOutput)}
                 className="text-result-button"
+                disabled={props.isSending}
             >
                 保存
             </button>
@@ -388,7 +390,12 @@ export const TextResult: FunctionComponent<TextResultProp> = (props) => {
     }
 
     return (
-        <div className="overall-container">
+        <div className="overall-container" style={{ position: "relative" }}>
+            {
+                props.isSending
+                    ? <div className="text-result-loading">保存中...</div>
+                    : null
+            }
             <div className="text-result-container">
                 {
                     isImageScreen
